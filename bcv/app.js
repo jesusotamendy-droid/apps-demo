@@ -1,3 +1,7 @@
+async function pegarClaveBCV() {
+  try { document.getElementById("licenseInput").value = await navigator.clipboard.readText(); }
+  catch (e) { alert("Mantén presionado el cuadro y selecciona Pegar."); }
+}
 const SECRET_KEY = "COTIZABCV_SECRET_2026";
 const VENDEDOR_WA = "584148484882";
 let tasa = parseFloat(localStorage.getItem("bcv_tasa")) || 935.48;
@@ -42,6 +46,7 @@ async function activarLicencia() {
   localStorage.setItem("licencia_activa", val);
   if (await verificarLicencia()) {
     document.getElementById("lockScreen").classList.add("hidden");
+    const b = document.getElementById("btnOpenLicBCV"); if (b) { b.textContent = "✅ Activa"; b.style.background = "#10b981"; }
     alert("✅ ¡Suscripción activada para este dispositivo!");
   } else {
     localStorage.removeItem("licencia_activa");
@@ -166,6 +171,7 @@ function verEstadoCuenta() {
 
   if (await verificarLicencia()) {
     document.getElementById("lockScreen").classList.add("hidden");
+    const b = document.getElementById("btnOpenLicBCV"); if (b) { b.textContent = "✅ Activa"; b.style.background = "#10b981"; }
   } else if (rest > 0) {
     document.getElementById("lockScreen").classList.add("hidden");
     const rateBar = document.getElementById("rateControls");

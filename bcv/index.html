@@ -58,7 +58,7 @@
       <div class="dev-badge" id="deviceIdDisplay">DEV-000000</div>
       <button class="btn-wa" onclick="pedirActivacionWhatsApp()">📲 Pedir Activación por WhatsApp</button>
       <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:10px;">📲 Contacto directo: <strong style="color:#6ee7b7;">+58 414-8484882</strong></div>
-      <input type="text" id="licenseInput" placeholder="Pega aquí tu clave de activación..." />
+      <div class="row" style="align-items:center;"><input type="text" id="licenseInput" placeholder="Pega aquí tu clave DEV-..." style="margin-bottom:0;" /><button type="button" class="btn-sm" style="height:42px;flex-shrink:0;" onclick="pegarClaveBCV()">📋 Pegar</button></div>
       <button class="btn-primary" onclick="activarLicencia()">✅ Activar Aplicación</button>
       <button id="btnCerrarLock" type="button" onclick="document.getElementById('lockScreen').classList.add('hidden')" style="margin-top:10px;background:transparent;border:none;color:#94a3b8;text-decoration:underline;font-size:0.82rem;cursor:pointer;">← Volver a mi prueba gratuita</button>
     </div>
@@ -78,6 +78,7 @@
       <div class="rate-controls" id="rateControls">
         <button type="button" class="btn-sm" onclick="actualizarTasaBCV()">↻ BCV Vivo</button>
         <button type="button" class="btn-sm-outline" onclick="tasaManual()">✎ Tasa Manual</button>
+        <button type="button" id="btnOpenLicBCV" class="trial-pill" onclick="document.getElementById('lockScreen').classList.remove('hidden')">🔑 Activar</button>
       </div>
     </div>
   </div>
@@ -125,6 +126,6 @@
       window.location.href = "https:/" + "/wa.me/?text=" + encodeURIComponent(texto);
     };
   </script>
-  <script src="app.js?v=202705"></script>
+  <script src="app.js?v=202706"></script>
 </body>
 </html>
