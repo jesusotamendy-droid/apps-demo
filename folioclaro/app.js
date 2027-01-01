@@ -1,6 +1,6 @@
 
 const KEY_TRIAL_FC = "folioclaro_trial_start_v1";
-const DIAS_PRUEBA_FC = 7;
+const DIAS_PRUEBA_FC = 5;
 function estadoPruebaFolioClaro() {
   let ini = parseInt(localStorage.getItem(KEY_TRIAL_FC) || "0", 10);
   if (!ini) { ini = Date.now(); localStorage.setItem(KEY_TRIAL_FC, String(ini)); }
@@ -129,7 +129,7 @@ window.guardarPago = function() {
 };
 
 window.pedirPorWspp = async function() {
-  const cfg = await fetch("/api/config-publica").then(r => r.json()).catch(() => ({}));
+  const cfg = {};
   const wa = cfg.whatsappSoporte || WA_SOPORTE;
   const cuit = (document.getElementById("cCuit").value || "").replace(/\D/g, "");
   const uf = document.getElementById("cUf").value || "20";
@@ -187,7 +187,7 @@ window.verificarCierre = async function() {
   const licGuardada = localStorage.getItem(KEY_LIC) || "";
   const faltas = new Array();
   if (cuit && !cuitValido(cuit)) faltas.push("CUIT inválido (falla dígito verificador Módulo 11)");
-  const prFc = estadoPruebaFolioClaro(); if (!licGuardada && !prFc.activa) faltas.push("Período de prueba de 7 días finalizado. Solicita tu licencia EXP-V1.");
+  const prFc = estadoPruebaFolioClaro(); if (!licGuardada && !prFc.activa) faltas.push("Período de prueba de 5 días finalizado. Solicita tu licencia EXP-V1.");
   if (faltas.length) {
     document.getElementById("outCierre").textContent = "Checklist con observaciones:\n- " + faltas.join("\n- ");
     return;

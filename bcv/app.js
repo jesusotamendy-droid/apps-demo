@@ -39,7 +39,7 @@ async function verificarLicencia() {
 }
 
 async function activarLicencia() {
-  const val = document.getElementById("licenseInput").value.trim().toUpperCase();
+  const val = document.getElementById("licenseInput").value.replace(/[\s"'“”\u200B-\u200D\uFEFF]/g, "").toUpperCase();
   localStorage.setItem("licencia_activa", val);
   if (await verificarLicencia()) {
     document.getElementById("lockScreen").classList.add("hidden");
