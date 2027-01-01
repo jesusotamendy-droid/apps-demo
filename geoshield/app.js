@@ -1,3 +1,15 @@
+window.abrirWhatsAppNativo = function(tel, texto) {
+  const enc = encodeURIComponent(texto);
+  const webUrl = "https:/" + "/wa.me/" + (tel ? tel + "?text=" : "?text=") + enc;
+  const appUrl = "whatsapp:/" + "/send?" + (tel ? "phone=" + tel + "&" : "") + "text=" + enc;
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    window.location.href = appUrl;
+    setTimeout(() => { if (!document.hidden) window.open(webUrl, "_blank"); }, 1200);
+  } else {
+    window.open(webUrl, "_blank");
+  }
+};
+
 // === VERIFICADOR ECDSA P-256 SINCRONIZADO CON PANEL MULTIPLE ===
 
 const ECDSA_PUB_JWK = {"kty":"EC","crv":"P-256","x":"YBdA5ZRCbVw64xceiCq8bqvxZ_9RF2VtS526ucuZpK0","y":"DDLfrIvDxvdos0fesW_dVzBVbnCJWd4GJb1zMAad1do"};
@@ -125,7 +137,7 @@ window.activarLicGS = async (val) => {
 
 window.pedirLicGS = (plan) => {
   const msg = `Hola, solicito licencia *GeoShield GPS* (${plan}).\nID Dispositivo: *${gsDeviceId()}*`;
-  window.open("https://wa.me" + GS_WA + "?text=" + encodeURIComponent(msg), "_blank");
+  window.abrirWhatsAppNativo(GS_WA, msg);
 };
 
 window.compartirApp = () => {

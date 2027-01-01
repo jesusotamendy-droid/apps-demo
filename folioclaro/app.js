@@ -1,3 +1,15 @@
+window.abrirWhatsAppNativo = function(tel, texto) {
+  const enc = encodeURIComponent(texto);
+  const webUrl = "https:/" + "/wa.me/" + (tel ? tel + "?text=" : "?text=") + enc;
+  const appUrl = "whatsapp:/" + "/send?" + (tel ? "phone=" + tel + "&" : "") + "text=" + enc;
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    window.location.href = appUrl;
+    setTimeout(() => { if (!document.hidden) window.open(webUrl, "_blank"); }, 1200);
+  } else {
+    window.open(webUrl, "_blank");
+  }
+};
+
 
 const KEY_TRIAL_FC = "folioclaro_trial_start_v1";
 const DIAS_PRUEBA_FC = 5;
@@ -136,7 +148,7 @@ window.pedirPorWspp = async function() {
   const jur = document.getElementById("cJur").value;
   const msg = "Hola, solicito licencia FolioClaro. CUIT: " + (cuit || "pendiente") + " | UF: " + uf + " | Jurisdiccion: " + jur;
   const host = "https://" + "api." + "whatsapp" + ".com/send?phone=";
-  window.open(host + wa + "&text=" + encodeURIComponent(msg), "_blank", "noopener");
+  window.abrirWhatsAppNativo(wa, msg);
 };
 
 window.pegarLic = async function() {

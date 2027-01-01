@@ -1,3 +1,15 @@
+window.abrirWhatsAppNativo = function(tel, texto) {
+  const enc = encodeURIComponent(texto);
+  const webUrl = "https:/" + "/wa.me/" + (tel ? tel + "?text=" : "?text=") + enc;
+  const appUrl = "whatsapp:/" + "/send?" + (tel ? "phone=" + tel + "&" : "") + "text=" + enc;
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    window.location.href = appUrl;
+    setTimeout(() => { if (!document.hidden) window.open(webUrl, "_blank"); }, 1200);
+  } else {
+    window.open(webUrl, "_blank");
+  }
+};
+
 import * as Security from './security.js';
 import * as Logic from './logic.js';
 import * as UI from './ui.js';
@@ -26,7 +38,7 @@ window.cerrarModalActivacion = () => { document.getElementById("lockScreen").cla
 
 window.pedirActivacionWhatsApp = () => {
   const msg = `Hola, quiero activar mi licencia de *RindeCompras AR*.\nMi código único es: *${Security.obtenerDeviceId()}*`;
-  window.open("https:" + "//wa." + "me/" + WA_VENTAS + "?text=" + encodeURIComponent(msg), "_blank");
+  window.abrirWhatsAppNativo(WA_VENTAS, msg);
 };
 
 window.pegarClave = async () => {

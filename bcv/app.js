@@ -1,3 +1,15 @@
+window.abrirWhatsAppNativo = function(tel, texto) {
+  const enc = encodeURIComponent(texto);
+  const webUrl = "https:/" + "/wa.me/" + (tel ? tel + "?text=" : "?text=") + enc;
+  const appUrl = "whatsapp:/" + "/send?" + (tel ? "phone=" + tel + "&" : "") + "text=" + enc;
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    window.location.href = appUrl;
+    setTimeout(() => { if (!document.hidden) window.open(webUrl, "_blank"); }, 1200);
+  } else {
+    window.open(webUrl, "_blank");
+  }
+};
+
 async function pegarClaveBCV() {
   try { document.getElementById("licenseInput").value = await navigator.clipboard.readText(); }
   catch (e) { alert("Mantén presionado el cuadro y selecciona Pegar."); }
@@ -19,7 +31,7 @@ function obtenerDeviceId() {
 
 function pedirActivacionWhatsApp() {
   const texto = "Hola, quiero activar mi suscripcion de Monitor BCV Pro. Mi ID de dispositivo es: " + obtenerDeviceId();
-  window.location.href = "https:/" + "/wa.me/" + VENDEDOR_WA + "?text=" + encodeURIComponent(texto);
+  window.abrirWhatsAppNativo(VENDEDOR_WA, texto);
 }
 
 async function verificarLicencia() {
