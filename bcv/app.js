@@ -7,18 +7,15 @@ let carrito = JSON.parse(localStorage.getItem("carrito_compras")) || [];
 function obtenerDeviceId() {
   let id = localStorage.getItem("device_unique_id");
   if (!id) {
-    const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
-    id = "DEV-" + rand;
+    id = "DEV-" + Math.random().toString(36).substring(2, 8).toUpperCase();
     localStorage.setItem("device_unique_id", id);
   }
   return id;
 }
 
 function pedirActivacionWhatsApp() {
-  const devId = obtenerDeviceId();
-  const texto = "Hola, quiero activar mi suscripcion mensual de Verificador compras de $ a BCV. Mi ID de dispositivo es: " + devId;
-  const base = "https:" + "//api." + "whatsapp" + ".com/send?phone=" + VENDEDOR_WA + "&text=";
-  window.location.href = base + encodeURIComponent(texto);
+  const texto = "Hola, quiero activar mi suscripcion de Monitor BCV Pro. Mi ID de dispositivo es: " + obtenerDeviceId();
+  window.location.href = "https:/" + "/wa.me/" + VENDEDOR_WA + "?text=" + encodeURIComponent(texto);
 }
 
 async function verificarLicencia() {
@@ -29,8 +26,10 @@ async function verificarLicencia() {
   const hash = parts.pop();
   const exp = parseInt(parts.pop(), 10);
   const devId = parts.join("-");
-  if (devId !== obtenerDeviceId()) { alert("⚠️ Esta clave pertenece a otro dispositivo."); localStorage.removeItem("licencia_activa"); return false; }
-  if (Date.now() > exp) { alert("Tu suscripción ha vencido."); localStorage.removeItem("licencia_activa"); return false; }
+  if (devId !== obtenerDeviceId() || Date.now() > exp) {
+    localStorage.removeItem("licencia_activa");
+    return false;
+  }
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey("raw", enc.encode(SECRET_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${devId}:${exp}`));
@@ -52,7 +51,8 @@ async function activarLicencia() {
 
 async function actualizarTasaBCV() {
   try {
-    const res = await fetch("https:/" + "/https://dolarapi.com");
+    const url = ["https:", "", "https://dolarapi.com", "v1", "dolares", "oficial"].join("/");
+    const res = await fetch(url);
     const data = await res.json();
     if (data && data.promedio) {
       tasa = parseFloat(data.promedio);
@@ -106,8 +106,7 @@ function render() {
   list.innerHTML = carrito.length ? "" : "<p style='color:#94a3b8;font-size:0.9rem;'>Aún no has anexado productos.</p>";
   carrito.forEach((p, i) => {
     const sub = p.precio * p.cant;
-    totalUsd += sub;
-    totalUds += p.cant;
+    totalUsd += sub; totalUds += p.cant;
     list.innerHTML += `<div class="item">
       <div><strong>${p.nombre} · ${p.cant} ${p.cant === 1 ? 'ud' : 'uds'}</strong><br><small style="color:#94a3b8;">$${p.precio.toFixed(2)} c/u → $${sub.toFixed(2)} / Bs. ${(sub * tasa).toLocaleString("es-VE", {minimumFractionDigits:2, maximumFractionDigits:2})}</small></div>
       <div class="qty-controls">
@@ -126,14 +125,14 @@ function render() {
 function verEstadoCuenta() {
   if (!carrito.length) return alert("Agrega productos primero.");
   let totalUsd = 0, totalUds = 0;
-  let txt = `🧾 *ESTADO DE CUENTA - Verificador compras de $ a BCV*\n📅 ${new Date().toLocaleString("es-VE")}\n\n`;
+  let txt = `🧾 *ESTADO DE CUENTA - Monitor BCV Pro*\n📅 ${new Date().toLocaleString("es-VE")}\n\n`;
   carrito.forEach(p => {
     const sub = p.precio * p.cant;
     totalUsd += sub; totalUds += p.cant;
     txt += `• ${p.nombre} (${p.cant} uds x $${p.precio.toFixed(2)}) = $${sub.toFixed(2)}\n`;
   });
   txt += `\n📦 Resumen: ${carrito.length} renglones · ${totalUds} uds\n💱 ${fuenteTasa}: Bs. ${tasa.toFixed(2)}\n💵 *TOTAL USD: $${totalUsd.toFixed(2)}*\n🇻🇪 *TOTAL BS: Bs. ${(totalUsd * tasa).toLocaleString("es-VE", {minimumFractionDigits:2, maximumFractionDigits:2})}*`;
-  navigator.clipboard.writeText(txt);
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
   alert(txt + "\n\n✅ ¡Estado de cuenta copiado para pegar en WhatsApp!");
 }
 
@@ -148,10 +147,14 @@ function verEstadoCuenta() {
     document.getElementById("lockScreen").classList.add("hidden");
   } else if (rest > 0) {
     document.getElementById("lockScreen").classList.add("hidden");
-    const bar = document.createElement("div");
-    bar.style.cssText = "background:#0284c7;color:#fff;padding:6px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center;";
-    bar.innerHTML = `<span>🎁 Prueba gratis: <strong>${rest} día(s)</strong></span><button onclick="document.getElementById('lockScreen').classList.remove('hidden')" style="background:#fde047;color:#0f172a;border:none;border-radius:6px;padding:3px 8px;font-weight:700;cursor:pointer;">🔑 Activar</button>`;
-    document.body.insertBefore(bar, document.querySelector(".sticky-bar"));
+    const rateBar = document.querySelector(".rate-bar");
+    if (rateBar) {
+      const tag = document.createElement("span");
+      tag.style.cssText = "background:#fde047;color:#0f172a;padding:2px 6px;border-radius:4px;font-weight:700;cursor:pointer;margin-left:6px;";
+      tag.textContent = `🎁 ${rest}d · 🔑 Activar`;
+      tag.onclick = () => document.getElementById("lockScreen").classList.remove("hidden");
+      rateBar.appendChild(tag);
+    }
   }
   render();
   actualizarTasaBCV();
