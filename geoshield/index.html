@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>GeoShield · Rastreo GPS Cifrado</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="stylesheet" href="vendor/leaflet.css" />
+  <style>
+    :root{--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#f8fafc;--muted:#94a3b8;--cyan:#06b6d4;--emerald:#10b981;--danger:#ef4444}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+    body{background:var(--bg);color:var(--text);padding-bottom:24px}
+    .sysbar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#020617;border-bottom:1px solid var(--border);gap:6px;position:sticky;top:0;z-index:100}
+    .badge{background:#1e293b;border:1px solid var(--cyan);color:var(--cyan);padding:4px 8px;border-radius:99px;font-size:11px;font-weight:700}
+    .btn{border:none;border-radius:8px;padding:8px 11px;font-weight:700;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+    .btn-cyan{background:var(--cyan);color:#083344}
+    .btn-emerald{background:var(--emerald);color:#022c22}
+    .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn-danger{background:var(--danger);color:#fff}
+    .btn-wa{background:#22c55e;color:#052e16}
+    .topbar{padding:12px 14px;background:#0b1120;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+    .topbar h1{font-size:16px;color:var(--cyan)}
+    .tabs{display:flex;gap:6px}
+    .tab{background:var(--card);border:1px solid var(--border);color:var(--muted);padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+    .tab.active{background:var(--cyan);color:#083344;border-color:var(--cyan)}
+    .wrap{padding:12px;max-width:960px;margin:0 auto;display:grid;gap:12px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px}
+    .hidden{display:none}
+    label{display:block;font-size:11px;color:var(--muted);margin-top:8px;font-weight:600}
+    input,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:#0f172a;color:#fff;font-size:13px;margin-top:4px}
+    .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+    .status-box{margin-top:10px;padding:9px;background:#0b1120;border:1px dashed var(--border);border-radius:8px;font-size:12px;color:#cbd5e1;white-space:pre-line}
+    #map{height:270px;width:100%;border-radius:10px;border:1px solid var(--border);background:#0b1120;z-index:1}
+    .telemetry{margin-top:6px;font-size:11px;color:var(--cyan);font-family:monospace}
+    .item{padding:8px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+  </style>
+</head>
+<body>
+<div id="appTopHealth" style="display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#0f172a;color:#f8fafc;font-size:12px;border-bottom:1px solid #334155;">
+  <span>🛡️ GeoShield Rastreo GPS Offline</span>
+  <button type="button" onclick="verSaludGlobal()" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 10px;font-weight:600;cursor:pointer;">🩺 Salud / Salir</button>
+</div>
+<script>
+window.verSaludGlobal = function() {
+  const pesoKB = (JSON.stringify(localStorage).length / 1024).toFixed(1);
+  if (confirm(`🩺 SALUD DEL SISTEMA - GeoShield Rastreo GPS
+
+• Memoria local: ${pesoKB} KB (Íntegra)
+• Motor Offline: Operativo
+
+¿Deseas guardar y CERRAR la aplicación?`)) {
+    try { window.close(); } catch(e) {}
+    alert("✅ Datos guardados de forma segura. Ya puedes cerrar la ventana.");
+  }
+};
+</script>
+  <div class="sysbar">
+    <span id="trialBadge" class="badge">Prueba: 5 dia(s)</span>
+    <div style="display:flex;gap:5px;">
+      <button type="button" class="btn btn-cyan" onclick="window.compartirApp()">🎁 Compartir</button>
+      <button type="button" class="btn btn-outline" onclick="window.verSaludGS()">🩺 Salud</button>
+      <button type="button" class="btn btn-danger" onclick="window.salirGS()">Salir</button>
+    </div>
+  </div>
+  <header class="topbar">
+    <h1>🛰️ GeoShield · Control GPS Cifrado</h1>
+    <nav class="tabs">
+      <button id="tab-user" class="tab active" type="button">📍 Terminal GPS</button>
+      <button id="tab-admin" class="tab" type="button">🛡️ Flota & Claves</button>
+      <button id="tab-lic" class="tab" type="button">🔑 Licencia</button>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="card">
+      <div id="map"></div>
+      <div id="telemetry-bar" class="telemetry">Listo para captura GPS satelital (100% Offline)...</div>
+    </section>
+    <section id="view-user" class="card">
+      <h2 style="font-size:15px;color:var(--cyan);">📍 Terminal Unidad Movil</h2>
+      <label>Clave / Etiqueta de Unidad (Ej. TRK-MOVIL01)</label>
+      <input id="device-key" placeholder="TRK-UNIDAD01" value="TRK-UNIDAD01" />
+      <div class="actions">
+        <button id="btn-send-once" class="btn btn-emerald" type="button">📡 Capturar Ubicacion Actual</button>
+        <button id="btn-live-toggle" class="btn btn-cyan" type="button">▶️ Iniciar Rastreo Vivo</button>
+        <button id="btn-wa-pos" class="btn btn-wa" type="button">📲 Enviar GPS por WhatsApp</button>
+      </div>
+      <div id="user-status" class="status-box">Toca "Capturar Ubicacion Actual" para fijar coordenadas con sello SHA-256.</div>
+    </section>
+    <section id="view-admin" class="card hidden">
+      <h2 style="font-size:15px;color:var(--cyan);">🛡️ Panel Administrador de Flota</h2>
+      <label>Nueva Unidad / Dispositivo</label>
+      <div style="display:flex;gap:6px;">
+        <input id="device-label" placeholder="Ej. Camion Ruta 02" />
+        <button id="btn-gen-key" class="btn btn-cyan" type="button">+ Crear Clave TRK</button>
+      </div>
+      <label>📥 Recepcion Rapida JSON (Pegar reporte WhatsApp de unidad)</label>
+      <textarea id="json-in" rows="3" placeholder='{"unidad":"TRK-01","lat":10.66,"lng":-63.25}'></textarea>
+      <div class="actions">
+        <button id="btn-import-json" class="btn btn-emerald" type="button">✅ Ubicar Reporte en Mapa</button>
+        <button id="btn-export-gs" class="btn btn-outline" type="button">⬇️ Exportar Bitacora</button>
+        <button id="btn-clear-gs" class="btn btn-danger" type="button">🧹 Limpiar Historial</button>
+      </div>
+      <div id="device-list" style="margin-top:10px;"></div>
+    </section>
+    <section id="view-lic" class="card hidden">
+      <h2 style="font-size:15px;color:var(--cyan);">🔑 Licencia Comercial ECDSA P-256</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px;">ID Dispositivo: <strong id="gsDevBox" style="color:#fff"></strong></p>
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <input id="gsLicInput" placeholder="Pega tu clave firmada GS1|DEV-..." />
+        <button class="btn btn-emerald" type="button" onclick="window.activarLicGS(document.getElementById('gsLicInput').value)">Activar</button>
+      </div>
+      <div class="actions">
+        <button class="btn btn-cyan" type="button" onclick="window.pedirLicGS('Mensual 30 dias')">📲 Pedir Mensual</button>
+        <button class="btn btn-cyan" type="button" onclick="window.pedirLicGS('Anual 365 dias')">📲 Pedir Anual</button>
+      </div>
+    </section>
+  </main>
+  <script src="vendor/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

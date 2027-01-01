@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>FolioClaro - Expensas Auditables</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
+    .app { width: 100%; max-width: 460px; }
+    h1 { margin: 0 0 4px; font-size: 1.35rem; color: #10b981; }
+    .sub { margin: 0 0 14px; font-size: 0.85rem; color: #94a3b8; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .tab { padding: 11px 6px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .tab.active { background: #10b981; color: #064e3b; border-color: #10b981; }
+    .card { background: #1e293b; border-radius: 14px; padding: 16px; }
+    label { display: block; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px; font-weight: 600; }
+    input, select { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 9px; border: 1px solid #334155; background: #0f172a; color: #fff; margin-bottom: 11px; font-size: 0.95rem; }
+    .row { display: flex; gap: 8px; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #10b981; color: #064e3b; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+    .btn-sec { background: #334155; color: #f8fafc; margin-top: 8px; }
+    .out { margin-top: 12px; font-size: 0.83rem; color: #93c5fd; white-space: pre-wrap; background: #0f172a; padding: 10px; border-radius: 9px; border: 1px solid #334155; }
+    .out:empty { display: none; }
+    .item-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #334155; font-size: 0.82rem; }
+    .hidden { display: none !important; }
+    .legal { margin-top: 14px; font-size: 0.75rem; color: #94a3b8; line-height: 1.45; }
+    .legal a { color: #34d399; cursor: pointer; text-decoration: underline; }
+    .modal { position: fixed; inset: 0; background: rgba(2,6,23,0.92); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-box { background: #1e293b; border: 1px solid #334155; border-radius: 14px; max-width: 460px; max-height: 85vh; overflow-y: auto; padding: 16px; font-size: 0.8rem; line-height: 1.45; color: #e2e8f0; }
+  </style>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FolioClaro">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+<div id="fcTopStatus" style="width:100%;max-width:460px;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#1e293b;color:#f8fafc;font-size:12px;border:1px solid #334155;border-radius:12px;margin-bottom:12px;">
+  <span id="fcTrialBadge">⏳ Prueba: 7 días</span>
+  <div style="display:flex;gap:6px;">
+    <button type="button" onclick="verSaludApp()" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 8px;font-weight:600;cursor:pointer;">🩺 Salud</button>
+    <button type="button" onclick="salirAppFC()" style="background:#991b1b;color:#fff;border:1px solid #f87171;border-radius:6px;padding:4px 8px;font-weight:600;cursor:pointer;">🚪 Salir</button>
+    <button type="button" onclick="window.compartirApp()" style="background:#06b6d4;color:#083344;border:none;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;">🎁 Compartir</button>
+  </div>
+</div>
+<script>
+window.addEventListener("DOMContentLoaded", () => {
+  const b = document.getElementById("fcTrialBadge");
+  if (!b) return;
+  if (localStorage.getItem("folioclaro_licencia_v1")) { b.textContent = "✅ Licencia Activa"; b.style.color = "#4ade80"; }
+  else if (typeof estadoPruebaFolioClaro === "function") {
+    const p = estadoPruebaFolioClaro();
+    b.textContent = p.activa ? `🎁 Prueba: ${p.restantes} día(s)` : "🔒 Prueba vencida";
+    if (!p.activa) b.style.color = "#f87171";
+  }
+});
+</script>
+  <main class="app">
+    <h1>FolioClaro</h1>
+    <p class="sub">Expensas auditables ARS/USD · Modo simple offline-first</p>
+    <nav class="tabs">
+      <button class="tab active" id="btn-gasto" onclick="verFlujo('gasto', this)">Cargar gasto</button>
+      <button class="tab" id="btn-pago" onclick="verFlujo('pago', this)">Registrar pago</button>
+      <button class="tab" id="btn-cierre" onclick="verFlujo('cierre', this)">Cerrar mes</button>
+    </nav>
+
+    <section id="flujo-gasto" class="card">
+      <label>Concepto del gasto</label>
+      <input id="gConcepto" placeholder="Ej: Limpieza palieres o cuota 3/6 terraza">
+      <div class="row">
+        <div style="flex:1">
+          <label>Moneda</label>
+          <select id="gMoneda"><option value="ARS">ARS ($)</option><option value="USD">USD (US$)</option></select>
+        </div>
+        <div style="flex:2">
+          <label>Importe</label>
+          <input id="gImporte" inputmode="decimal" placeholder="Ej: 45000,00">
+        </div>
+      </div>
+      <label>Respaldo documental interno</label>
+      <select id="gRespaldo">
+        <option value="COMPROBANTE">Con comprobante respaldatorio</option>
+        <option value="EXCEPCION_ACTA">Excepción documentada por acta / vale interno</option>
+      </select>
+      <label>Cuenta de imputación del consorcio</label>
+      <select id="gCuenta">
+        <option value="BANCO">Cuenta Bancaria Consorcio</option>
+        <option value="CAJA_CHICA">Caja Chica / Efectivo</option>
+      </select>
+      <button class="btn" onclick="guardarGasto()">Guardar en cola segura</button>
+      <div id="listaGastos" style="margin-top:8px;"></div>
+      <div class="out" id="outGasto"></div>
+    </section>
+
+    <section id="flujo-pago" class="card hidden">
+      <label>Unidad Funcional (UF)</label>
+      <input id="pUf" placeholder="Ej: 4B">
+      <label>Subcuenta de expensas</label>
+      <select id="pSub">
+        <option value="INQUILINO">INQUILINO (Ordinarias)</option>
+        <option value="PROPIETARIO">PROPIETARIO (Extraordinarias)</option>
+      </select>
+      <div class="row">
+        <div style="flex:1">
+          <label>Moneda</label>
+          <select id="pMoneda"><option value="ARS">ARS ($)</option><option value="USD">USD (US$)</option></select>
+        </div>
+        <div style="flex:2">
+          <label>Importe acreditado</label>
+          <input id="pImporte" inputmode="decimal" placeholder="Ej: 62000,00">
+        </div>
+      </div>
+      <button class="btn" onclick="guardarPago()">Registrar cobranza</button>
+      <div id="listaPagos" style="margin-top:8px;"></div>
+      <div class="out" id="outPago"></div>
+    </section>
+
+    <section id="flujo-cierre" class="card hidden">
+      <label>Jurisdicción del consorcio</label>
+      <select id="cJur">
+        <option value="CABA">CABA (Ley 941 / RPA)</option>
+        <option value="PBA">PBA (Ley 14.701 / RPAC)</option>
+        <option value="NACIONAL">NACIONAL (CCCN)</option>
+      </select>
+      <div class="row">
+        <div style="flex:1">
+          <label>UF activas</label>
+          <input id="cUf" type="number" value="18" min="1">
+        </div>
+        <div style="flex:2">
+          <label>CUIT consorcio (11 dígitos)</label>
+          <input id="cCuit" inputmode="numeric" placeholder="30712345671">
+        </div>
+      </div>
+      <p style="font-size:0.78rem;color:#94a3b8;margin:0 0 10px;line-height:1.4">
+        1) Toca Solicitar por WhatsApp con CUIT y UF. 2) Recibes tu clave EXP-V1|... 3) Pégala abajo y toca Activar (7 días de prueba gratuita).
+      </p>
+      <button class="btn" style="background:#059669;color:#ecfdf5;margin-bottom:10px" onclick="pedirPorWspp()">Solicitar licencia por WhatsApp</button>
+      <label>Licencia HMAC-SHA256 (EXP-V1|...)</label>
+      <div class="row">
+        <input id="licInput" placeholder="EXP-V1|..." style="flex:3">
+        <button class="btn btn-sec" style="flex:1;margin:0 0 11px;padding:10px" onclick="pegarLic()">Pegar</button>
+      </div>
+      <button class="btn btn-sec" style="margin-bottom:10px" onclick="activarLic()">Activar / Verificar licencia</button>
+      <button class="btn" onclick="verificarCierre()">Validar checklist y emitir cierre SHA-256</button>
+      <button class="btn btn-sec" onclick="enviarResumenWspp()">Compartir resumen por WhatsApp</button>
+      <div class="out" id="outCierre"></div>
+    </section>
+
+    <p class="legal">
+      Solo el usuario titular y los integrantes autorizados del consorcio son propietarios de los datos reflejados y emitidos; terceros no tienen acceso (Ley 25.326). El proveedor actúa únicamente como encargado tecnológico (art. 25, Ley 25.326), sin validar veracidad contable ni prestar asesoramiento legal o impositivo. Respaldos cifrados con AES-256-GCM usando solo la frase del consorcio: no existe llave maestra ni copia del proveedor. <a onclick="abrirPrivacidad()">Ver política completa y hash SHA-256</a>.
+    </p>
+  </main>
+
+  <div id="modalPriv" class="modal hidden" onclick="if(event.target===this)cerrarPrivacidad()">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px;color:#10b981;">Política de Privacidad y Titularidad (2026.12-AR-1)</h3>
+      <div id="textoPrivacidad" style="white-space:pre-wrap;"></div>
+      <div class="out" id="hashPrivacidad" style="margin-top:10px;"></div>
+      <button class="btn" style="margin-top:12px;" onclick="cerrarPrivacidad()">Cerrar</button>
+    </div>
+  </div>
+  <script type="module" src="./app.js"></script>
+
+<script>
+window.compartirApp = function() {
+  const titulo = document.title || "App Comercial Pro";
+  const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, sin internet obligatorio y con 5 dias de prueba gratis).\n📲 Solicita tu instalador o clave de activacion aqui: https://" + "wa.me/584148484882?text=" + encodeURIComponent("Hola! Me recomendaron *" + titulo + "* y quiero probarla.");
+  if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
+    window.AndroidApp.compartirApp(titulo, texto);
+  } else if (navigator.share) {
+    navigator.share({ title: titulo, text: texto }).catch(() => {});
+  } else {
+    window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
+  }
+};
+</script>
+
+</body>
+</html>

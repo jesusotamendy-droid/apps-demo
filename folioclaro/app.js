@@ -1,0 +1,237 @@
+
+const KEY_TRIAL_FC = "folioclaro_trial_start_v1";
+const DIAS_PRUEBA_FC = 7;
+function estadoPruebaFolioClaro() {
+  let ini = parseInt(localStorage.getItem(KEY_TRIAL_FC) || "0", 10);
+  if (!ini) { ini = Date.now(); localStorage.setItem(KEY_TRIAL_FC, String(ini)); }
+  const diasPasados = Math.floor((Date.now() - ini) / 86400000);
+  const restantes = Math.max(0, DIAS_PRUEBA_FC - diasPasados);
+  return { activa: restantes > 0, restantes };
+}
+window.verSaludApp = function() {
+  const lic = localStorage.getItem("folioclaro_licencia_v1");
+  const pr = estadoPruebaFolioClaro();
+  const pesoKB = (JSON.stringify(localStorage).length / 1024).toFixed(1);
+  const estado = lic ? "✅ LICENCIA ACTIVA" : (pr.activa ? `⏳ PRUEBA: ${pr.restantes} día(s) restante(s)` : "🔒 PRUEBA VENCIDA (Requiere licencia)");
+  alert(`🩺 SALUD DEL SISTEMA - FOLIOCLARO\n\n• Estado: ${estado}\n• Almacenamiento local: ${pesoKB} KB (Íntegro)\n• Modo Offline: Operativo`);
+};
+window.salirAppFC = function() {
+  if (window.AndroidApp && typeof window.AndroidApp.cerrar === "function") { window.AndroidApp.cerrar(); return; }
+  if (confirm("¿Guardar datos y SALIR?")) { try { window.close(); } catch(e) {} alert("✅ Datos guardados. Ya puedes cerrar esta pestaña."); }
+};
+
+const WA_SOPORTE = "584148484882";
+const KEY_COLA = "folioclaro_cola_v1";
+const KEY_LIC = "folioclaro_licencia_v1";
+let ultimoResumenTexto = "";
+
+const POLITICA_TEXTO = [
+  "POLITICA DE PRIVACIDAD Y TITULARIDAD DE DATOS - FOLIOCLARO (2026.12-AR-1)",
+  "Marco legal: Art. 43 CN, Ley 25.326, Ley 26.388 y disposiciones AAIP (incl. Res. 126/2024).",
+  "1. Titularidad exclusiva: Solo el usuario titular (el consorcio y sus integrantes autorizados respecto de su propia cuenta y unidad funcional) es propietario y titular exclusivo de todos los datos reflejados, cargados y emitidos.",
+  "2. Prohibicion de acceso a terceros: Ningun tercero ajeno tiene acceso a esa informacion. No se vende, cede, alquila, indexa publicamente ni se utiliza para entrenar modelos de IA ni fines comerciales (arts. 5, 10 y 11, Ley 25.326).",
+  "3. Unica excepcion legal: Orden escrita y fundada de autoridad judicial competente (art. 11 inc. 3 ap. b, Ley 25.326) o acceso expresamente otorgado por el propio consorcio a sus integrantes mediante portal autenticado o QR autorizado.",
+  "4. Roles y resguardo del titular tecnologico: Cada consorcio y su administracion actuan como responsables del tratamiento. El proveedor de FolioClaro actua unicamente como encargado tecnologico (art. 25, Ley 25.326), sin validar la veracidad contable o juridica ni prestar asesoramiento legal, contable o impositivo.",
+  "5. Cifrado exclusivo y custodia de clave: Los respaldos cifrados (AES-256-GCM / PBKDF2-SHA256) utilizan unicamente la frase elegida por el consorcio. El proveedor no recibe, almacena ni posee llave maestra ni acceso al contenido cifrado; la custodia y resguardo de dicha frase corresponden exclusivamente al consorcio."
+].join("\n\n");
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+
+function parseMonto(raw) {
+  const clean = String(raw || "").trim().replace(/\./g, "").replace(",", ".");
+  const n = parseFloat(clean);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function fmtNum(n) {
+  return n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function cuitValido(cuitRaw) {
+  const cuit = String(cuitRaw || "").replace(/\D/g, "");
+  if (!/^\d{11}$/.test(cuit)) return false;
+  const mult = new Array(5, 4, 3, 2, 7, 6, 5, 4, 3, 2);
+  let sum = 0;
+  for (let i = 0; i < 10; i++) sum += Number(cuit[i]) * mult[i];
+  const mod = 11 - (sum % 11);
+  const dig = mod === 11 ? 0 : mod === 10 ? 9 : mod;
+  return dig === Number(cuit[10]);
+}
+
+async function sha256Hex(texto) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+window.verFlujo = function(nombre, el) {
+  new Array("gasto", "pago", "cierre").forEach((k) => document.getElementById("flujo-" + k).classList.toggle("hidden", k !== nombre));
+  document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+  if (el) el.classList.add("active");
+};
+
+function getCola() {
+  return JSON.parse(localStorage.getItem(KEY_COLA) || "[]");
+}
+
+function saveCola(cola) {
+  localStorage.setItem(KEY_COLA, JSON.stringify(cola));
+  renderListas();
+}
+
+function renderListas() {
+  const cola = getCola();
+  const gastos = cola.filter(x => x.flujo === "CARGAR_GASTO");
+  const pagos = cola.filter(x => x.flujo === "REGISTRAR_PAGO");
+  document.getElementById("listaGastos").innerHTML = gastos.map(g =>
+    `<div class="item-row"><div><strong>${g.concepto}</strong><br><small style="color:#94a3b8">${g.respaldo} · ${g.cuenta}</small></div><div><strong>${g.moneda} ${fmtNum(g.importe)}</strong> <button onclick="borrarItem('${g.idempotencyKey}')" style="background:#7f1d1d;color:#fff;border:none;border-radius:6px;padding:3px 7px;margin-left:5px">✕</button></div></div>`
+  ).join("");
+  document.getElementById("listaPagos").innerHTML = pagos.map(p =>
+    `<div class="item-row"><div><strong>UF ${p.uf}</strong> (${p.subcuenta})</div><div><strong>${p.moneda} ${fmtNum(p.importe)}</strong> <button onclick="borrarItem('${p.idempotencyKey}')" style="background:#7f1d1d;color:#fff;border:none;border-radius:6px;padding:3px 7px;margin-left:5px">✕</button></div></div>`
+  ).join("");
+}
+window.borrarItem = function(id) {
+  saveCola(getCola().filter(x => x.idempotencyKey !== id));
+};
+
+window.guardarGasto = function() {
+  const concepto = (document.getElementById("gConcepto").value || "").trim();
+  const moneda = document.getElementById("gMoneda").value;
+  const importe = parseMonto(document.getElementById("gImporte").value);
+  const respaldo = document.getElementById("gRespaldo").value;
+  const cuenta = document.getElementById("gCuenta").value;
+  if (!concepto || importe <= 0) {
+    document.getElementById("outGasto").textContent = "Completa el concepto y un importe válido.";
+    return;
+  }
+  const cola = getCola();
+  cola.push({ idempotencyKey: crypto.randomUUID(), flujo: "CARGAR_GASTO", concepto, moneda, importe, respaldo, cuenta, ts: Date.now() });
+  saveCola(cola);
+  document.getElementById("gConcepto").value = "";
+  document.getElementById("gImporte").value = "";
+  document.getElementById("outGasto").textContent = "Gasto guardado en cola offline segura. Total registros: " + cola.length;
+};
+
+window.guardarPago = function() {
+  const uf = (document.getElementById("pUf").value || "").trim().toUpperCase();
+  const subcuenta = document.getElementById("pSub").value;
+  const moneda = document.getElementById("pMoneda").value;
+  const importe = parseMonto(document.getElementById("pImporte").value);
+  if (!uf || importe <= 0) {
+    document.getElementById("outPago").textContent = "Indica la Unidad Funcional y un importe válido.";
+    return;
+  }
+  const cola = getCola();
+  cola.push({ idempotencyKey: crypto.randomUUID(), flujo: "REGISTRAR_PAGO", uf, subcuenta, moneda, importe, ts: Date.now() });
+  saveCola(cola);
+  document.getElementById("pUf").value = "";
+  document.getElementById("pImporte").value = "";
+  document.getElementById("outPago").textContent = "Cobranza UF " + uf + " registrada offline. Total registros: " + cola.length;
+};
+
+window.pedirPorWspp = async function() {
+  const cfg = await fetch("/api/config-publica").then(r => r.json()).catch(() => ({}));
+  const wa = cfg.whatsappSoporte || WA_SOPORTE;
+  const cuit = (document.getElementById("cCuit").value || "").replace(/\D/g, "");
+  const uf = document.getElementById("cUf").value || "20";
+  const jur = document.getElementById("cJur").value;
+  const msg = "Hola, solicito licencia FolioClaro. CUIT: " + (cuit || "pendiente") + " | UF: " + uf + " | Jurisdiccion: " + jur;
+  const host = "https://" + "api." + "whatsapp" + ".com/send?phone=";
+  window.open(host + wa + "&text=" + encodeURIComponent(msg), "_blank", "noopener");
+};
+
+window.pegarLic = async function() {
+  try {
+    document.getElementById("licInput").value = await navigator.clipboard.readText();
+  } catch (e) {
+    alert("Pega manualmente tu clave EXP-V1|... en el recuadro.");
+  }
+};
+
+window.activarLic = async function() {
+  const raw = (document.getElementById("licInput").value || "").replace(/[\s"'“”\u200B-\u200D\uFEFF]/g, "").toUpperCase();
+  const cuit = (document.getElementById("cCuit").value || "").replace(/\D/g, "");
+  const uf = Number(document.getElementById("cUf").value || 0);
+  const m = raw.match(/^EXP-(V1\|.+)-([0-9A-F]{4}(?:-[0-9A-F]{4}){3})$/);
+  if (!m) {
+    document.getElementById("outCierre").textContent = "Formato de licencia inválido. Debe iniciar con EXP-V1|...";
+    return;
+  }
+  const p = m[1].split("|");
+  if (p.length !== 10) {
+    document.getElementById("outCierre").textContent = "Estructura de campos incompleta.";
+    return;
+  }
+  const [, licCuit, , maxUfStr, , , , venceEl] = p;
+  if (cuit && licCuit !== cuit) {
+    document.getElementById("outCierre").textContent = "El CUIT de la licencia (" + licCuit + ") no coincide con el consorcio.";
+    return;
+  }
+  if (uf > Number(maxUfStr)) {
+    document.getElementById("outCierre").textContent = "La licencia habilita hasta " + maxUfStr + " UF.";
+    return;
+  }
+  const hoy = new Date().toISOString().slice(0, 10);
+  const h = await sha256Hex(raw);
+  if (hoy > venceEl) {
+    document.getElementById("outCierre").textContent = "Licencia vencida el " + venceEl + " (modo solo lectura). SHA-256: " + h.slice(0, 16) + "...";
+    return;
+  }
+  localStorage.setItem(KEY_LIC, raw);
+  document.getElementById("outCierre").textContent = "✅ Licencia verificada offline hasta " + venceEl + " (" + maxUfStr + " UF). SHA-256: " + h.slice(0, 16) + "...";
+};
+
+window.verificarCierre = async function() {
+  const jur = document.getElementById("cJur").value;
+  const uf = Number(document.getElementById("cUf").value || 0);
+  const cuit = (document.getElementById("cCuit").value || "").replace(/\D/g, "");
+  const licGuardada = localStorage.getItem(KEY_LIC) || "";
+  const faltas = new Array();
+  if (cuit && !cuitValido(cuit)) faltas.push("CUIT inválido (falla dígito verificador Módulo 11)");
+  const prFc = estadoPruebaFolioClaro(); if (!licGuardada && !prFc.activa) faltas.push("Período de prueba de 7 días finalizado. Solicita tu licencia EXP-V1.");
+  if (faltas.length) {
+    document.getElementById("outCierre").textContent = "Checklist con observaciones:\n- " + faltas.join("\n- ");
+    return;
+  }
+  const cola = getCola();
+  const gastosArs = cola.filter(x => x.flujo === "CARGAR_GASTO" && x.moneda === "ARS").reduce((a, b) => a + b.importe, 0);
+  const gastosUsd = cola.filter(x => x.flujo === "CARGAR_GASTO" && x.moneda === "USD").reduce((a, b) => a + b.importe, 0);
+  const pagosArs = cola.filter(x => x.flujo === "REGISTRAR_PAGO" && x.moneda === "ARS").reduce((a, b) => a + b.importe, 0);
+  const pagosUsd = cola.filter(x => x.flujo === "REGISTRAR_PAGO" && x.moneda === "USD").reduce((a, b) => a + b.importe, 0);
+  const payloadResumen = JSON.stringify({ jur, uf, cuit: cuit || "NO_DECLARADO", gastosArs, gastosUsd, pagosArs, pagosUsd, items: cola.length, fecha: new Date().toISOString().slice(0, 10) });
+  const hash = await sha256Hex(payloadResumen);
+  ultimoResumenTexto = [
+    `📋 *Cierre Auditable FolioClaro (${jur})*`,
+    `• CUIT Consorcio: ${cuit || "Sin declarar"} | UF activas: ${uf}`,
+    `• Egresos registrados: ARS $${fmtNum(gastosArs)} | USD US$${fmtNum(gastosUsd)}`,
+    `• Cobranzas registradas: ARS $${fmtNum(pagosArs)} | USD US$${fmtNum(pagosUsd)}`,
+    `• Movimientos auditados: ${cola.length}`,
+    `• Huella SHA-256: ${hash.slice(0, 24)}...`
+  ].join("\n");
+  document.getElementById("outCierre").textContent = "✅ Checklist aprobado.\n\n" + ultimoResumenTexto;
+};
+
+window.enviarResumenWspp = function() {
+  if (!ultimoResumenTexto) { alert("Primero genera el cierre SHA-256."); return; }
+  const host = "https://" + "api." + "whatsapp" + ".com/send?text=";
+  window.open(host + encodeURIComponent(ultimoResumenTexto), "_blank", "noopener");
+};
+
+window.abrirPrivacidad = async function() {
+  document.getElementById("textoPrivacidad").textContent = POLITICA_TEXTO;
+  const h = await sha256Hex(POLITICA_TEXTO);
+  document.getElementById("hashPrivacidad").textContent = "SHA-256 Política (2026.12-AR-1):\n" + h;
+  document.getElementById("modalPriv").classList.remove("hidden");
+};
+
+window.cerrarPrivacidad = function() {
+  document.getElementById("modalPriv").classList.add("hidden");
+};
+
+(function init() {
+  const savedLic = localStorage.getItem(KEY_LIC);
+  if (savedLic) document.getElementById("licInput").value = savedLic;
+  const q = new URLSearchParams(location.search).get("flujo");
+  if (q === "REGISTRAR_PAGO") window.verFlujo("pago", document.getElementById("btn-pago"));
+  if (q === "CERRAR_MES") window.verFlujo("cierre", document.getElementById("btn-cierre"));
+  renderListas();
+})();

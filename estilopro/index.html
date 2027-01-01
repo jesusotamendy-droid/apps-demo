@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>EstiloPro Salon y Belleza</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EstiloPro">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="top-bar">
+  <span id="trialBadge" class="badge-trial">Prueba: 5 dia(s)</span>
+  <div class="top-btns">
+    <button type="button" class="btn btn-outline" onclick="window.verSaludEstiloPro()">🩺 Salud</button>
+    <button type="button" class="btn btn-danger" onclick="window.salirApp()">Salir</button>
+    <button type="button" onclick="window.compartirApp()" style="background:#06b6d4;color:#083344;border:none;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;">🎁 Compartir</button>
+  </div>
+</div>
+
+<header class="hero">
+  <div>
+    <h1>✂️ EstiloPro Salon & Belleza</h1>
+    <p>Estilismo · Colorimetria · Barberia · Estudio de Unas (100% Offline)</p>
+  </div>
+  <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <rect width="64" height="64" rx="16" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
+    <circle cx="20" cy="44" r="6" stroke="#10b981" stroke-width="3"/>
+    <circle cx="44" cy="44" r="6" stroke="#10b981" stroke-width="3"/>
+    <path d="M24 39L46 16M40 39L18 16" stroke="#06b6d4" stroke-width="3.5" stroke-linecap="round"/>
+  </svg>
+</header>
+
+<div class="quick-bar">
+  <button type="button" class="btn btn-emerald" onclick="App.openNewModal()">+ Nuevo Turno</button>
+  <button type="button" class="btn btn-gold" onclick="App.openJsonModal()">📥 Recepcion JSON</button>
+</div>
+
+<main id="content"></main>
+
+<nav class="bottom-nav">
+  <button id="nav-dashboard" class="active" onclick="App.setView('dashboard')">💇 Panel & Fichas</button>
+  <button id="nav-agenda" onclick="App.setView('agenda')">📅 Agenda 07-20:30</button>
+  <button id="nav-staff" onclick="App.setView('staff')">👩‍🎨 Especialistas</button>
+  <button id="nav-security" onclick="App.setView('security')">🔐 Licencia & Backup</button>
+</nav>
+
+<div id="modalForm" class="modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="color:var(--gold)">✨ Agendar Turno & Ficha Estetica</h3>
+      <button type="button" class="btn btn-outline" onclick="App.closeModals()">✕</button>
+    </div>
+    <form id="citaForm" onsubmit="App.handleSaveCita(event)">
+      <input type="hidden" id="f_cita_id">
+      <div class="form-group"><label>Clienta / Cliente *</label><input id="f_cliente" required placeholder="Ej. Maria Fernanda Gomez"></div>
+      <div class="form-group"><label>WhatsApp (con codigo pais) *</label><input id="f_telefono" required placeholder="Ej. 584141234567"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="form-group"><label>Categoria *</label>
+          <select id="f_categoria" onchange="App.onCategoryChange()">
+            <option value="Cabello">💇 Peluqueria / Cabello</option>
+            <option value="Color">🎨 Colorimetria / Mechas</option>
+            <option value="Unas">💅 Unas / Nail Art</option>
+            <option value="Barberia">💈 Barberia / Barba</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Especialista *</label><select id="f_especialista"></select></div>
+      </div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;">
+        <div class="form-group"><label>Servicio *</label><select id="f_servicio" onchange="App.onServiceChange()"></select></div>
+        <div class="form-group"><label>Precio ($/Local) *</label><input type="number" step="0.01" id="f_precio" required placeholder="Ej. 10.00" value=""></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="form-group"><label>Fecha *</label><input type="date" id="f_fecha" required></div>
+        <div class="form-group"><label>Hora (07:00-20:30) *</label><select id="f_hora" required></select></div>
+      </div>
+      <div class="form-group"><label>Formula Tinte / Diseno Unas (Tono, Oxidante, Tecnica)</label><input id="f_formula" placeholder="Ej. Base 7.1 + 20vol 35min / Soft Gel Francesa"></div>
+      <div class="form-group"><label>Alergias / Sensibilidad / Notas</label><input id="f_alergias" placeholder="Ej. Cuero cabelludo sensible, sin amoniaco"></div>
+      <div class="form-group"><label>Foto Resultado (Antes/Despues o Diseno Unas)</label><input type="file" id="f_foto" accept="image/*"></div>
+      <button type="submit" class="btn btn-emerald" style="width:100%;margin-top:6px;">💾 Guardar Turno y Ficha SHA-256</button>
+    </form>
+  </div>
+</div>
+
+<div id="modalJson" class="modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="color:var(--gold)">📥 Recepcion Rapida JSON (WhatsApp)</h3>
+      <button type="button" class="btn btn-outline" onclick="App.closeModals()">✕</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">Pega el mensaje reenviado por WhatsApp con el bloque JSON del turno:</p>
+    <textarea id="jsonInput" rows="6" placeholder='{"cliente":"Ana","telefono":"58414...","servicio":"Balayage","fecha":"2026-12-31","hora":"10:00"}'></textarea>
+    <button type="button" class="btn btn-gold" style="width:100%;margin-top:10px;" onclick="App.importJsonFromWhatsapp()">✅ Validar e Importar Turno</button>
+  </div>
+</div>
+
+<script>
+const ECDSA_PUB_JWK = {"kty":"EC","crv":"P-256","x":"YBdA5ZRCbVw64xceiCq8bqvxZ_9RF2VtS526ucuZpK0","y":"DDLfrIvDxvdos0fesW_dVzBVbnCJWd4GJb1zMAad1do"};
+window.salirApp = function() {
+  if (window.AndroidApp && typeof window.AndroidApp.cerrar === "function") window.AndroidApp.cerrar();
+  else alert("✅ Datos guardados localmente. Puedes cerrar la pestana.");
+};
+window.getEstiloDevId = function() {
+  let id = localStorage.getItem("estilopro_dev_id_v1");
+  if (!id) {
+    const a = new Uint8Array(4); crypto.getRandomValues(a);
+    id = "DEV-" + Array.from(a).map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    localStorage.setItem("estilopro_dev_id_v1", id);
+  }
+  return id;
+};
+window.checkClockAntiRollback = function() {
+  const ahora = Date.now();
+  const maxVisto = Number(localStorage.getItem("estilopro_max_clock_v1") || 0);
+  if (maxVisto > 0 && ahora + 3600000 < maxVisto) return false;
+  if (ahora > maxVisto) localStorage.setItem("estilopro_max_clock_v1", String(ahora));
+  return true;
+};
+window.verificarFirmaECDSA = async function(licStr) {
+  try {
+    const parts = String(licStr || "").trim().split(".");
+    if (parts.length !== 2) return null;
+    const payload = parts[0];
+    const sigB64 = parts[1];
+    const campos = payload.split("|");
+    if (campos.length !== 4 || campos[0] !== "EP1") return null;
+    const b64 = sigB64.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "=".repeat((4 - b64.length % 4) % 4));
+    const sigBytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) sigBytes[i] = bin.charCodeAt(i);
+    const k = await crypto.subtle.importKey("jwk", ECDSA_PUB_JWK, {name:"ECDSA",namedCurve:"P-256"}, false, ["verify"]);
+    const ok = await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"}, k, sigBytes, new TextEncoder().encode(payload));
+    return ok ? {devId:campos[1], dias:Number(campos[2]), exp:Number(campos[3])} : null;
+  } catch (e) { return null; }
+};
+window.estadoLicenciaEstiloPro = function() {
+  if (!window.checkClockAntiRollback()) return {ok:false, texto:"Reloj alterado"};
+  const devId = window.getEstiloDevId();
+  const lic = localStorage.getItem("estilopro_licencia_v1") || "";
+  const campos = (lic.split(".")[0] || "").split("|");
+  if (campos.length === 4 && campos[0] === "EP1" && campos[1] === devId && localStorage.getItem("estilopro_lic_ok_v1") === "1") {
+    const rest = Math.ceil((Number(campos[3]) - Date.now()) / 86400000);
+    if (rest > 0) return {ok:true, activa:true, texto:"Plan Activo (" + rest + "d)"};
+  }
+  const k = "estilopro_trial_start_v1";
+  let ini = Number(localStorage.getItem(k) || 0);
+  if (!ini) { ini = Date.now(); localStorage.setItem(k, String(ini)); }
+  const dias = Math.max(0, 5 - Math.floor((Date.now() - ini) / 86400000));
+  return {ok:dias > 0, activa:false, texto:dias > 0 ? "Prueba: " + dias + " dia(s)" : "Prueba vencida"};
+};
+window.activarLicenciaEstiloPro = async function(raw) {
+  const val = String(raw || "").trim();
+  const data = await window.verificarFirmaECDSA(val);
+  if (!data) { alert("❌ Firma ECDSA P-256 invalida."); return false; }
+  if (data.devId !== window.getEstiloDevId()) { alert("❌ Clave corresponde a otro dispositivo."); return false; }
+  if (Date.now() > data.exp) { alert("❌ Clave vencida."); return false; }
+  localStorage.setItem("estilopro_licencia_v1", val);
+  localStorage.setItem("estilopro_lic_ok_v1", "1");
+  window.actualizarBadgeEstiloPro();
+  alert("✅ Licencia EstiloPro activada por " + data.dias + " dias.");
+  return true;
+};
+window.pedirClaveWhatsApp = function(plan) {
+  const dev = window.getEstiloDevId();
+  const texto = "Hola! Quiero activar mi licencia de *EstiloPro Salon & Belleza* (100% Offline + Actualizaciones).\n• ID Dispositivo: *" + dev + "*\n• Plan elegido: *" + plan + "*";
+  window.location.href = "https://" + "wa.me/584148484882?text=" + encodeURIComponent(texto);
+};
+window.sugerirMejoraWhatsApp = function() {
+  const dev = window.getEstiloDevId();
+  const texto = "Hola! Uso *EstiloPro Salon & Belleza* (ID: *" + dev + "*) y me gustaria sugerir una mejora para mi salon:";
+  window.location.href = "https://" + "wa.me/584148484882?text=" + encodeURIComponent(texto);
+};
+window.actualizarBadgeEstiloPro = function() {
+
+
+  const el = document.getElementById("trialBadge");
+  if (el) el.textContent = window.estadoLicenciaEstiloPro().texto;
+};
+window.verSaludEstiloPro = async function() {
+  const reg = window.EstiloDB ? await window.EstiloDB.countAll() : 0;
+  alert("🩺 SALUD DEL SISTEMA - ESTILOPRO SALON & BELLEZA\n\n• Turnos y fichas en IndexedDB: " + reg + "\n• Agenda: 07:00 a 20:30 hs (28 bloques)\n• ID Dispositivo: " + window.getEstiloDevId() + "\n• Motor Offline: 100% Operativo");
+};
+window.addEventListener("DOMContentLoaded", window.actualizarBadgeEstiloPro);
+</script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+
+<script>
+window.compartirApp = function() {
+  const titulo = document.title || "App Comercial Pro";
+  const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, sin internet obligatorio y con 5 dias de prueba gratis).\n📲 Solicita tu instalador o clave de activacion aqui: https://" + "wa.me/584148484882?text=" + encodeURIComponent("Hola! Me recomendaron *" + titulo + "* y quiero probarla.");
+  if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
+    window.AndroidApp.compartirApp(titulo, texto);
+  } else if (navigator.share) {
+    navigator.share({ title: titulo, text: texto }).catch(() => {});
+  } else {
+    window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
+  }
+};
+</script>
+
+</body>
+</html>

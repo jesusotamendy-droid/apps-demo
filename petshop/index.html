@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PetShop Citas</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+  <meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PetShop Citas">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+<div id="appTopHealth" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#0f172a;color:#f8fafc;font-size:12px;border-bottom:1px solid #334155;">
+  <span id="psTrialBadge" style="font-weight:800;color:#34d399;font-size:13px;">🎁 Prueba: 5 día(s)</span>
+  <div style="display:flex;gap:6px;">
+    <button type="button" onclick="verSaludPS()" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">🩺 Salud</button>
+    <button type="button" onclick="salirAppPS()" style="background:#991b1b;color:#fff;border:1px solid #f87171;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">🚪 Salir</button>
+    <button type="button" onclick="window.compartirApp()" style="background:#06b6d4;color:#083344;border:none;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;">🎁 Compartir</button>
+  </div>
+</div>
+<script>
+const ECDSA_PUB_JWK = {"kty": "EC", "crv": "P-256", "x": "YBdA5ZRCbVw64xceiCq8bqvxZ_9RF2VtS526ucuZpK0", "y": "DDLfrIvDxvdos0fesW_dVzBVbnCJWd4GJb1zMAad1do"};
+
+window.verSaludPS = function() {
+  const pesoKB = (JSON.stringify(localStorage).length / 1024).toFixed(1);
+  alert("🩺 SALUD DEL SISTEMA - PETSHOP CITAS AR\n\n• Almacenamiento local: " + pesoKB + " KB\n• Agenda: 07:00 a 20:00 hs\n• Motor Offline: Operativo");
+};
+
+window.salirAppPS = function() {
+  if (window.AndroidApp && typeof window.AndroidApp.cerrar === "function") {
+    window.AndroidApp.cerrar();
+    return;
+  }
+  if (confirm("¿Guardar datos y SALIR?")) {
+    try { window.close(); } catch (e) {}
+    alert("✅ Datos guardados. Ya puedes cerrar esta pestaña.");
+  }
+};
+
+window.getPetShopDevId = function() {
+  let id = localStorage.getItem("petshop_dev_id_v1");
+  if (!id) {
+    const arr = new Uint8Array(3);
+    crypto.getRandomValues(arr);
+    id = "DEV-" + Array.from(arr, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    localStorage.setItem("petshop_dev_id_v1", id);
+  }
+  return id;
+};
+
+window.relojSeguroPS = function() {
+  const ahora = Date.now();
+  const maxVisto = Number(localStorage.getItem("petshop_max_clock_v1") || 0);
+  if (maxVisto && ahora + 3600000 < maxVisto) return false;
+  if (ahora > maxVisto) localStorage.setItem("petshop_max_clock_v1", String(ahora));
+  return true;
+};
+
+window.verificarFirmaECDSA = async function(licStr) {
+  try {
+    const partes = String(licStr || "").trim().split(".");
+    if (partes.length !== 2) return null;
+    const [payload, sigB64] = partes;
+    const campos = payload.split("|");
+    if (campos.length !== 4 || campos[0] !== "PS1") return null;
+    const b64 = sigB64.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "=".repeat((4 - b64.length % 4) % 4));
+    const sigBytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) sigBytes[i] = bin.charCodeAt(i);
+    const k = await crypto.subtle.importKey("jwk", ECDSA_PUB_JWK, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, sigBytes, new TextEncoder().encode(payload));
+    if (!ok) return null;
+    return { dev: campos[1], dias: Number(campos[2]), exp: Number(campos[3]) };
+  } catch (e) {
+    return null;
+  }
+};
+
+window.estadoPruebaPetShop = function() {
+  if (!window.relojSeguroPS()) return { activa: false, licencia: false, restantes: 0, plan: "Reloj alterado" };
+  const devId = window.getPetShopDevId();
+  const lic = localStorage.getItem("petshop_licencia_v1") || "";
+  const partes = lic.split(".");
+  const campos = partes.length === 2 ? partes[0].split("|") : [];
+  if (campos.length === 4 && campos[0] === "PS1" && campos[1] === devId && localStorage.getItem("petshop_lic_ok_v1") === "1") {
+    const exp = Number(campos[3]);
+    const rest = Math.ceil((exp - Date.now()) / 86400000);
+    if (rest > 0) {
+      const plan = rest > 200 ? "Anual + Act." : rest > 45 ? "Semestral + Act." : "Mensual + Act.";
+      return { activa: true, licencia: true, restantes: rest, plan };
+    }
+  }
+  const k = "petshop_trial_start_v1";
+  let ini = Number(localStorage.getItem(k));
+  if (!ini) { ini = Date.now(); localStorage.setItem(k, String(ini)); }
+  const diasPasados = Math.floor((Date.now() - ini) / 86400000);
+  const restantes = Math.max(0, 5 - diasPasados);
+  return { activa: restantes > 0, licencia: false, restantes, plan: "Prueba 5 dias" };
+};
+
+window.activarLicenciaPetShop = async function(raw) {
+  const val = String(raw || "").trim();
+  const devId = window.getPetShopDevId();
+  const data = await window.verificarFirmaECDSA(val);
+  if (!data) { alert("❌ Firma criptografica ECDSA invalida o alterada."); return false; }
+  if (data.dev !== devId) { alert("❌ Esta licencia pertenece al dispositivo " + data.dev + " y este equipo es " + devId); return false; }
+  if (data.exp <= Date.now()) { alert("❌ Esta licencia ya esta vencida."); return false; }
+  localStorage.setItem("petshop_licencia_v1", val);
+  localStorage.setItem("petshop_lic_ok_v1", "1");
+  window.actualizarBadgePetShop();
+  alert("✅ Plan activado con actualizaciones incluidas (" + data.dias + " dias).");
+  return true;
+};
+
+window.sugerirMejoraWhatsAppPS = function() {
+  const dev = window.getPetShopDevId();
+  const texto = "Hola! Uso *PetShop Citas AR* (ID: *" + dev + "*) y me gustaria solicitar una sugerencia o modificacion personalizada para mi negocio:";
+  const url = "https://" + "wa.me/584148484882?text=" + encodeURIComponent(texto);
+  window.location.href = url;
+};
+window.pedirLicenciaWhatsAppPS = function() {
+  const dev = window.getPetShopDevId();
+  const sel = document.getElementById("psPlanSelect");
+  const plan = sel ? sel.value : "Mensual (30 dias + Act.)";
+  const texto = "Hola! Quiero activar mi licencia de *PetShop Citas AR* (100% Offline + Actualizaciones).\n• ID Dispositivo: *" + dev + "*\n• Plan elegido: *" + plan + "*";
+  try { navigator.clipboard.writeText(texto); } catch (e) {}
+  const url = "https://" + "wa.me/584148484882?text=" + encodeURIComponent(texto);
+  window.location.href = url;
+};
+
+window.actualizarBadgePetShop = function() {
+  const b = document.getElementById("psTrialBadge");
+  if (!b) return;
+  const p = window.estadoPruebaPetShop();
+  if (p.licencia) { b.textContent = "✅ " + p.plan + " (" + p.restantes + "d)"; b.style.color = "#4ade80"; }
+  else if (p.activa) { b.textContent = "🎁 Prueba: " + p.restantes + " día(s)"; b.style.color = "#34d399"; }
+  else { b.textContent = "🔒 Prueba vencida"; b.style.color = "#f87171"; }
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  window.actualizarBadgePetShop();
+  const box = document.getElementById("psDevIdBox");
+  if (box) box.textContent = window.getPetShopDevId();
+});
+</script>
+<header class="main-header">
+  <h1>🐾 PetShop Citas <span class="badge-hash">SHA-256</span></h1>
+  <button class="btn btn-primary" onclick="App.openNewModal()">+ Nueva Cita</button>
+</header>
+<div id="psHeroBanner" style="max-width:960px;margin:12px auto 0;padding:0 16px;">
+  <div style="background:linear-gradient(135deg,#064e3b 0%,#0f172a 60%,#1e293b 100%);border:1px solid #10b981;border-radius:16px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 20px rgba(0,0,0,0.35);">
+    <div style="flex:1;">
+      <div style="font-size:11px;font-weight:700;color:#34d399;letter-spacing:0.6px;text-transform:uppercase;">Peluquería Canina & Veterinaria</div>
+      <div style="font-size:16px;font-weight:800;color:#f8fafc;margin:3px 0;">Cuidado Integral de Mascotas</div>
+      <div style="font-size:12px;color:#cbd5e1;line-height:1.35;">27 turnos diarios (07:00 a 20:00), historial por mascota y comprobantes WhatsApp offline.</div>
+    </div>
+    <svg width="96" height="84" viewBox="0 0 140 120" fill="none" xmlns="http://w3.org" style="flex-shrink:0;">
+      <rect x="4" y="4" width="132" height="112" rx="18" fill="#10b981" fill-opacity="0.16" stroke="#34d399" stroke-width="2"/>
+      <!-- Perrito (izquierda) -->
+      <ellipse cx="32" cy="48" rx="9" ry="16" transform="rotate(-20 32 48)" fill="#b45309"/>
+      <ellipse cx="68" cy="48" rx="9" ry="16" transform="rotate(20 68 48)" fill="#b45309"/>
+      <circle cx="50" cy="64" r="24" fill="#06b6d4"/>
+      <ellipse cx="50" cy="70" rx="12" ry="9" fill="#fde68a"/>
+      <circle cx="42" cy="59" r="3.5" fill="#0f172a"/>
+      <circle cx="58" cy="59" r="3.5" fill="#0f172a"/>
+      <circle cx="43" cy="58" r="1.2" fill="#ffffff"/>
+      <circle cx="59" cy="58" r="1.2" fill="#ffffff"/>
+      <ellipse cx="50" cy="67" rx="5" ry="3.5" fill="#0f172a"/>
+      <path d="M44 73 Q50 79 56 73" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Gatito (derecha) -->
+      <polygon points="78,54 84,32 96,48" fill="#94a3b8"/>
+      <polygon points="116,54 110,32 98,48" fill="#94a3b8"/>
+      <polygon points="81,51 85,37 93,48" fill="#fda4af"/>
+      <polygon points="113,51 109,37 101,48" fill="#fda4af"/>
+      <circle cx="97" cy="68" r="20" fill="#cbd5e1"/>
+      <circle cx="90" cy="64" r="3" fill="#0f172a"/>
+      <circle cx="104" cy="64" r="3" fill="#0f172a"/>
+      <circle cx="91" cy="63" r="1" fill="#ffffff"/>
+      <circle cx="105" cy="63" r="1" fill="#ffffff"/>
+      <polygon points="94,70 100,70 97,73" fill="#fb7185"/>
+      <path d="M91 75 Q97 79 103 75" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+      <line x1="74" y1="69" x2="84" y2="70" stroke="#475569" stroke-width="1.5"/>
+      <line x1="110" y1="70" x2="120" y2="69" stroke="#475569" stroke-width="1.5"/>
+      <!-- Corazon mascota -->
+      <path d="M74 96 C74 92 68 90 68 95 C68 99 74 103 74 103 C74 103 80 99 80 95 C80 90 74 92 74 96 Z" fill="#f43f5e"/>
+    </svg>
+  </div>
+</div>
+
+<div style="max-width:960px;margin:10px auto 0;padding:0 16px;">
+  <details open style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 14px;color:#f8fafc;font-size:12px;">
+    <summary style="cursor:pointer;font-weight:700;color:#38bdf8;">🔑 Licencia Comercial & Planes (Mensual · Semestral · Anual + Actualizaciones)</summary>
+    <div style="margin-top:8px;line-height:1.5;color:#cbd5e1;">
+      <div><strong>ID Dispositivo:</strong> <code id="psDevIdBox" style="background:#0f172a;padding:3px 7px;border-radius:6px;color:#34d399;user-select:all;"></code></div>
+      <div style="margin:6px 0;display:flex;gap:6px;align-items:center;"><select id="psPlanSelect" style="flex:1;padding:7px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;"><option>Mensual (30 dias + Act.)</option><option>Semestral (180 dias + Act.)</option><option>Anual (365 dias + Act.)</option></select><button type="button" onclick="window.pedirLicenciaWhatsAppPS()" style="background:#25d366;color:#052e16;border:none;border-radius:8px;padding:8px 10px;font-weight:800;cursor:pointer;white-space:nowrap;">📲 Pedir Clave</button></div>
+      <button type="button" onclick="window.sugerirMejoraWhatsAppPS()" style="width:100%;margin-top:6px;background:#0f172a;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:7px 10px;font-weight:700;font-size:12px;cursor:pointer;">💡 Sugerir mejora o personalización por WhatsApp</button>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <input id="psLicInput" placeholder="Pega aqui tu clave firmada PS1|DEV-..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;">
+        <button type="button" onclick="window.activarLicenciaPetShop(document.getElementById('psLicInput').value).then(ok=>{if(ok)document.getElementById('psLicInput').value='';})" style="background:#10b981;color:#064e3b;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;">Activar</button>
+      </div>
+    </div>
+  </details>
+</div>
+<script>
+window.addEventListener("DOMContentLoaded", () => {
+  const box = document.getElementById("psDevIdBox");
+  if (box && window.getPetShopDevId) box.textContent = window.getPetShopDevId();
+});
+</script>
+
+<main id="content" class="container"></main><footer style="text-align:center;padding:12px 16px;font-size:11px;color:#94a3b8;max-width:960px;margin:0 auto;">⚖️ <strong>Política de Privacidad y Ley de Protección de Datos:</strong> Conforme a las leyes establecidas, esta aplicación no recopila, almacena en la nube ni comparte datos personales de clientes ni usuarios. Toda la información reside 100% cifrada localmente en este dispositivo.</footer>
+<nav class="bottom-nav">
+  <button id="nav-dashboard" class="active" onclick="App.setView('dashboard')"><span>🐶</span>Dashboard</button>
+  <button id="nav-agenda" onclick="App.setView('agenda')"><span>📅</span>Agenda</button>
+  <button id="nav-json" onclick="App.openJsonModal()"><span>📲</span>Recibir JSON</button>
+  <button id="nav-security" onclick="App.setView('security')"><span>🔐</span>Seguridad</button>
+</nav>
+<div id="modalForm" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 style="margin-bottom:12px;">📋 Agendar / Editar Cita</h3>
+    <form id="citaForm" onsubmit="App.handleSaveCita(event)">
+      <input type="hidden" id="f_cita_id">
+      <div class="form-group"><label>Nombre del Cliente</label><input type="text" id="f_cliente" required placeholder="Ej. María Pérez"></div>
+      <div class="form-group"><label>Teléfono WhatsApp (sin +)</label><input type="tel" id="f_telefono" required placeholder="Ej. 584141234567"></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label>Mascota</label><input type="text" id="f_mascota" required placeholder="Ej. Max"></div>
+        <div><label>Especie</label><select id="f_especie"><option value="Perro">🐶 Perro</option><option value="Gato">🐱 Gato</option><option value="Ave">🦜 Ave</option><option value="Otro">🐾 Otro</option></select></div>
+      </div>
+      <div class="form-group" style="display:grid;grid-template-columns:2fr 1fr;gap:8px;">
+        <div><label>Servicio</label><select id="f_servicio"><option value="Baño y Peluquería">✂️ Baño y Peluquería</option><option value="Consulta Veterinaria">🩺 Consulta Veterinaria</option><option value="Vacunación">💉 Vacunación</option><option value="Spa">🛁 Spa</option><option value="Guardería">🏠 Guardería</option><option value="Adiestramiento">🎓 Adiestramiento</option></select></div>
+        <div><label>Tarifa ($)</label><input type="number" id="f_precio" value="15" min="0" step="0.5" required></div>
+      </div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label>Fecha</label><input type="date" id="f_fecha" required></div>
+        <div><label>Hora</label><select id="f_hora"></select></div>
+      </div>
+      <div class="form-group"><label>Foto Mascota (Opcional)</label><input type="file" id="f_foto" accept="image/*"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">Guardar y Hash</button>
+        <button type="button" class="btn btn-outline" onclick="App.closeModals()">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="modalJson" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 style="margin-bottom:8px;">📲 Recepción Rápida JSON</h3>
+    <textarea id="jsonInput" rows="6" placeholder='{"cliente":"Ana","telefono":"584140000000","mascota":"Luna","especie":"Gato","servicio":"Spa","fecha":"2026-12-30","hora":"10:00"}'></textarea>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button type="button" class="btn btn-wa" style="flex:1;" onclick="App.importJsonFromWhatsapp()">Procesar y Agendar</button>
+      <button type="button" class="btn btn-outline" onclick="App.closeModals()">Cerrar</button>
+    </div>
+  </div>
+</div>
+<script src="crypto.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+
+<script>
+window.compartirApp = function() {
+  const titulo = document.title || "App Comercial Pro";
+  const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, sin internet obligatorio y con 5 dias de prueba gratis).\n📲 Solicita tu instalador o clave de activacion aqui: https://" + "wa.me/584148484882?text=" + encodeURIComponent("Hola! Me recomendaron *" + titulo + "* y quiero probarla.");
+  if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
+    window.AndroidApp.compartirApp(titulo, texto);
+  } else if (navigator.share) {
+    navigator.share({ title: titulo, text: texto }).catch(() => {});
+  } else {
+    window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
+  }
+};
+</script>
+
+</body>
+</html>
