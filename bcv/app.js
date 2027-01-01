@@ -52,39 +52,38 @@ async function activarLicencia() {
 async function actualizarTasaBCV(notificar = false) {
   const bar = document.getElementById("rateInfo");
   if (bar && notificar) bar.textContent = "⏳ Consultando tasa oficial BCV...";
-  const endpoints = [
-    ["https:", "", "https://dolarapi.com", "v1", "dolares", "oficial"].join("/"),
-    ["https:", "", "pydolarve.org", "api", "v1", "dollar?page=bcv"].join("/")
-  ];
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, { cache: "no-store" });
-      if (!res.ok) continue;
+  const hostVe = "ve." + "dolarapi" + ".com";
+  const urlOficial = "https:/" + "/" + hostVe + "/v1/dolares/oficial";
+  try {
+    const res = await fetch(urlOficial, { cache: "no-store" });
+    if (res.ok) {
       const data = await res.json();
-      const val = parseFloat(data?.promedio || data?.venta || data?.monitors?.usd?.price || 0);
+      const val = parseFloat(data && (data.promedio || data.venta) ? (data.promedio || data.venta) : 0);
       if (val > 0) {
         tasa = val;
         const ahora = Date.now();
         fuenteTasa = "BCV Oficial (" + new Date(ahora).toLocaleDateString("es-VE") + ")";
         localStorage.setItem("bcv_tasa", String(tasa));
-        localStorage.setItem("bcv_fuente", fuenteTasa); localStorage.setItem("bcv_last_sync", String(Date.now()));
+        localStorage.setItem("bcv_fuente", fuenteTasa);
         localStorage.setItem("bcv_last_sync", String(ahora));
         render();
         if (notificar) alert("✅ Tasa BCV actualizada: Bs. " + tasa.toFixed(2));
         return;
       }
-    } catch (e) {}
-  }
+    }
+  } catch (e) {}
+
   const lastSync = parseInt(localStorage.getItem("bcv_last_sync") || "0", 10);
   const horas = lastSync ? Math.floor((Date.now() - lastSync) / 3600000) : 999;
   if (horas >= 24 && !fuenteTasa.includes("Manual")) {
-    fuenteTasa = "⚠️ Tasa desactualizada (Usa ✎ Manual)";
+    fuenteTasa = "⚠️ Tasa +24h (Usa ✎ Manual)";
   }
   render();
   if (notificar) alert("⚠️ Sin conexión a servidores BCV. Se mantiene la última tasa guardada (puedes ajustarla con ✎ Tasa Manual).");
 }
 window.addEventListener("online", () => actualizarTasaBCV(false));
 document.addEventListener("visibilitychange", () => { if (!document.hidden && navigator.onLine) actualizarTasaBCV(false); });
+setInterval(() => { if (navigator.onLine) actualizarTasaBCV(false); }, 900000);
 
 function tasaManual() {
   const nueva = prompt("Ingresa la tasa en Bolívares:", tasa);
