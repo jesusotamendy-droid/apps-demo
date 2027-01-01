@@ -25,7 +25,7 @@ export async function firmarHmac(texto) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey("raw", enc.encode(_K()), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(texto));
-  return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 12).toUpperCase();
+  return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 16).toUpperCase();
 }
 
 export async function validarClave(clave) {
