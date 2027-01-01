@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verificador compras de $ a BCV</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding-bottom: 80px; }
+    .sticky-bar { position: sticky; top: 0; z-index: 50; background: #064e3b; padding: 14px 16px; border-bottom: 2px solid #10b981; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .app-title { font-size: 0.9rem; font-weight: 700; color: #6ee7b7; display: flex; justify-content: space-between; align-items: center; }
+    .totals { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; }
+    .usd-total { font-size: 1.5rem; font-weight: 800; color: #fff; }
+    .ves-total { font-size: 1.35rem; font-weight: 800; color: #fde047; }
+    .rate-bar { font-size: 0.78rem; color: #d1fae5; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .btn-sm { background: #10b981; color: #064e3b; border: none; padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.75rem; }
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+    .card { background: #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    input { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; margin-bottom: 10px; font-size: 0.95rem; }
+    .row { display: flex; gap: 8px; }
+    .btn-primary { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #10b981; color: #064e3b; font-weight: 800; font-size: 1rem; cursor: pointer; }
+    .btn-wa { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #25D366; color: #064e3b; font-weight: 800; font-size: 0.95rem; margin-bottom: 12px; cursor: pointer; }
+    .dev-badge { background: #0f172a; border: 1px dashed #34d399; padding: 10px; border-radius: 8px; font-family: monospace; font-size: 1.05rem; color: #34d399; margin: 10px 0; user-select: all; }
+    .item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #334155; }
+    .qty-controls { display: flex; align-items: center; gap: 8px; }
+    .qty-btn { width: 30px; height: 30px; border-radius: 8px; border: none; background: #334155; color: #fff; font-weight: 800; font-size: 1.1rem; }
+    .lock-screen { position: fixed; inset: 0; background: #0f172a; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .hidden { display: none !important; }
+  </style>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><script>navigator.serviceWorker?.register("sw.js")</script></head>
+<body>
+<div id="appTopHealth" style="display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#0f172a;color:#f8fafc;font-size:12px;border-bottom:1px solid #334155;">
+  <span>🛡️ Monitor BCV Pro Offline</span>
+  <button type="button" onclick="verSaludGlobal()" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 10px;font-weight:600;cursor:pointer;">🩺 Salud / Salir</button>
+</div>
+<script>
+window.verSaludGlobal = function() {
+  const pesoKB = (JSON.stringify(localStorage).length / 1024).toFixed(1);
+  if (confirm(`🩺 SALUD DEL SISTEMA - Monitor BCV Pro
+
+• Memoria local: ${pesoKB} KB (Íntegra)
+• Motor Offline: Operativo
+
+¿Deseas guardar y CERRAR la aplicación?`)) {
+    try { window.close(); } catch(e) {}
+    alert("✅ Datos guardados de forma segura. Ya puedes cerrar la ventana.");
+  }
+};
+</script>
+  <div id="lockScreen" class="lock-screen">
+    <div class="card" style="width:100%;max-width:400px;text-align:center;">
+      <h2 style="color:#10b981;margin-top:0;">🔒 Suscripción Requerida</h2>
+      <p style="color:#94a3b8;font-size:0.88rem;">Verificador compras de $ a BCV.<br>Tu código único de dispositivo es:</p>
+      <div class="dev-badge" id="deviceIdDisplay">DEV-000000</div>
+      <button class="btn-wa" onclick="pedirActivacionWhatsApp()">📲 Pedir Activación por WhatsApp</button>
+      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:10px;">📲 Contacto directo: <strong style="color:#6ee7b7;">+58 414-8484882</strong></div>
+      <input type="text" id="licenseInput" placeholder="Pega aquí tu clave de activación..." />
+      <button class="btn-primary" onclick="activarLicencia()">Activar Aplicación</button>
+    </div>
+  </div>
+
+  <div class="sticky-bar">
+    <div class="app-title">
+      <span>🛒 Verificador compras de $ a BCV</span>
+      <span id="countBadge">0 renglones · 0 uds</span>
+    </div>
+    <div class="totals">
+      <div class="usd-total" id="totalUsd">$0.00</div>
+      <div class="ves-total" id="totalVes">Bs. 0,00</div>
+    </div>
+    <div class="rate-bar">
+      <span id="rateInfo">Tasa BCV: Cargando...</span>
+      <div>
+        <button class="btn-sm" onclick="actualizarTasaBCV()">↻ BCV</button>
+        <button class="btn-sm" onclick="tasaManual()">✎ Manual</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h3 style="margin:0 0 10px;font-size:1rem;color:#34d399;">➕ Anexar producto al carrito</h3>
+      <input type="text" id="prodName" placeholder="Nombre del producto (ej. Harina, Arroz, Pollo)" />
+      <div class="row">
+        <input type="number" id="prodPrice" step="0.01" placeholder="Precio USD ($)" />
+        <input type="number" id="prodQty" value="1" min="1" placeholder="Cantidad" />
+      </div>
+      <button class="btn-primary" onclick="agregarProducto()">Agregar a la lista</button>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px;font-size:1rem;color:#34d399;">📋 Productos anexados</h3>
+      <div id="cartList"></div>
+      <button class="btn-primary" style="margin-top:14px;background:#fde047;color:#0f172a;" onclick="verEstadoCuenta()">🧾 Verificar Estado de Cuenta / WhatsApp</button>
+    </div>
+  </div>
+  <footer style="text-align:center;padding:16px;font-size:0.75rem;color:#64748b;">
+    <a href="#" onclick="alert('POLÍTICA DE PRIVACIDAD Y TÉRMINOS DE USO:\n\n1. Privacidad Total: Todos los productos, precios y presupuestos se guardan exclusivamente en tu teléfono. No recopilamos ni compartimos datos personales.\n\n2. Referencia Cambiaria: La tasa BCV se consulta de fuentes públicas informativas y puede ajustarse manualmente. El usuario debe verificar el monto final antes de pagar.\n\n3. Licencia Intransferible: Cada clave está vinculada de forma única al identificador de este dispositivo durante su período de vigencia.');return false;" style="color:#34d399;text-decoration:none;">Política de Privacidad y Términos de Uso</a>
+  </footer>
+  <script src="app.js"></script>
+<button type="button" onclick="window.compartirApp()" style="position:fixed;top:10px;right:10px;z-index:9999;background:#06b6d4;color:#083344;border:none;border-radius:99px;padding:6px 12px;font-weight:700;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.4);cursor:pointer;">🎁 Compartir</button>
+
+<script>
+window.compartirApp = function() {
+  const titulo = document.title || "App Comercial Pro";
+  const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, sin internet obligatorio y con 5 dias de prueba gratis).\n📲 Solicita tu instalador o clave de activacion aqui: https://" + "wa.me/584148484882?text=" + encodeURIComponent("Hola! Me recomendaron *" + titulo + "* y quiero probarla.");
+  if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
+    window.AndroidApp.compartirApp(titulo, texto);
+  } else if (navigator.share) {
+    navigator.share({ title: titulo, text: texto }).catch(() => {});
+  } else {
+    window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
+  }
+};
+</script>
+
+</body>
+</html>

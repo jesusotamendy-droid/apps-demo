@@ -261,8 +261,10 @@ window.addEventListener("DOMContentLoaded", () => {
 
 <script>
 window.compartirApp = function() {
-  const titulo = document.title || "App Comercial Pro";
-  const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, sin internet obligatorio y con 5 dias de prueba gratis).\n📲 Solicita tu instalador o clave de activacion aqui: https://" + "wa.me/584148484882?text=" + encodeURIComponent("Hola! Me recomendaron *" + titulo + "* y quiero probarla.");
+  const titulo = "PetShop Citas AR";
+  const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, rapido y con 5 dias de prueba gratis).
+👉 Abre y pruebala gratis aqui: https://github.iopetshop/
+🔑 Cuando quieras activar tu licencia escribeme: https://" + "wa.me/584148484882?text=" + encodeURIComponent("Hola! Estoy probando *" + titulo + "* y quiero activar mi licencia.");
   if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
     window.AndroidApp.compartirApp(titulo, texto);
   } else if (navigator.share) {
