@@ -1,12 +1,16 @@
 window.abrirWhatsAppNativo = function(tel, texto) {
   const enc = encodeURIComponent(texto);
   const webUrl = "https:/" + "/wa.me/" + (tel ? tel + "?text=" : "?text=") + enc;
-  const appUrl = "whatsapp:/" + "/send?" + (tel ? "phone=" + tel + "&" : "") + "text=" + enc;
-  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  if (isIOS) {
+    window.location.assign(webUrl);
+  } else if (isAndroid) {
+    const appUrl = "whatsapp:/" + "/send?" + (tel ? "phone=" + tel + "&" : "") + "text=" + enc;
     window.location.href = appUrl;
-    setTimeout(() => { if (!document.hidden) window.open(webUrl, "_blank"); }, 1200);
+    setTimeout(() => { if (!document.hidden) window.location.assign(webUrl); }, 1000);
   } else {
-    window.open(webUrl, "_blank");
+    window.open(webUrl, "_blank", "noopener");
   }
 };
 
