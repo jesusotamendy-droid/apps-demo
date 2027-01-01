@@ -125,13 +125,13 @@ window.activarLicGS = async (val) => {
 
 window.pedirLicGS = (plan) => {
   const msg = `Hola, solicito licencia *GeoShield GPS* (${plan}).\nID Dispositivo: *${gsDeviceId()}*`;
-  window.open("https:/" + "/wa.me/" + GS_WA + "?text=" + encodeURIComponent(msg), "_blank");
+  window.open("https://wa.me" + GS_WA + "?text=" + encodeURIComponent(msg), "_blank");
 };
 
 window.compartirApp = () => {
-  const url = "https:/" + "/jesusotamendy-droid.github.io/apps-demo/";
+  const url = "https://github.io";
   if (navigator.share) navigator.share({ title: "GeoShield GPS Offline", url });
-  else window.open("https:/" + "/wa.me/?text=" + encodeURIComponent("Prueba GeoShield GPS Offline: " + url), "_blank");
+  else window.open("https://wa.me" + encodeURIComponent("Prueba GeoShield GPS Offline: " + url), "_blank");
 };
 
 window.verSaludGS = () => {
@@ -141,7 +141,7 @@ window.verSaludGS = () => {
 
 window.salirGS = () => {
   try { window.close(); } catch(e) {}
-  window.location.href = "https:/" + "/jesusotamendy-droid.github.io/apps-demo/";
+  window.location.href = "https://github.io";
 };
 
 function actualizarMapa(lat, lng, label) {
@@ -225,7 +225,7 @@ window.addEventListener("DOMContentLoaded", () => {
     const last = logs[logs.length - 1];
     if (!last) return alert("Primero captura una ubicación.");
     const payload = JSON.stringify({ unidad: last.unidad, lat: last.lat, lng: last.lng, hash: last.hash.slice(0, 16) });
-    window.open("https:/" + "/wa.me/?text=" + encodeURIComponent("🛰️ Reporte GeoShield:\n" + payload), "_blank");
+    window.open("https://wa.me" + encodeURIComponent("🛰️ Reporte GeoShield:\n" + payload), "_blank");
   });
   document.getElementById("btn-gen-key")?.addEventListener("click", () => {
     const lbl = (document.getElementById("device-label").value || "UNIDAD").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -240,9 +240,20 @@ window.addEventListener("DOMContentLoaded", () => {
       alert("✅ Unidad ubicada en el mapa.");
     } catch (e) { alert("❌ JSON inválido."); }
   });
-  document.getElementById("btn-export-gs")?.addEventListener("click", () => {
-    const blob = new Blob([localStorage.getItem(KEY_GS_LOG) || "[]"], { type: "application/json" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bitacora_geoshield.json"; a.click();
+  document.getElementById("btn-export-gs")?.addEventListener("click", async () => {
+    const logs = JSON.parse(localStorage.getItem(KEY_GS_LOG) || "[]");
+    const fecha = new Date().toISOString();
+    const base = { app: "GeoShield GPS", dispositivo: gsDeviceId(), fechaExportacion: fecha, totalPuntos: logs.length, bitacora: logs };
+    const sello = await gsSha256(JSON.stringify(base));
+    const contenido = JSON.stringify({ ...base, integridadSHA256: sello }, null, 2);
+    const nombre = `Respaldo_GeoShield_${fecha.slice(0,10)}.json`;
+    if (window.AndroidApp && typeof window.AndroidApp.guardarRespaldo === "function") {
+      window.AndroidApp.guardarRespaldo(nombre, contenido);
+    } else {
+      const blob = new Blob([contenido], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; a.click();
+    }
+    alert(`💾 Respaldo guardado: ${nombre}\n• Puntos GPS: ${logs.length}\n• Sello SHA-256: ${sello.slice(0, 20)}...`);
   });
   document.getElementById("btn-clear-gs")?.addEventListener("click", () => {
     if (confirm("¿Borrar historial local?")) { localStorage.removeItem(KEY_GS_LOG); renderBitacora(); }
