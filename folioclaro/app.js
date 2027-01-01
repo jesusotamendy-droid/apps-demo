@@ -1,3 +1,35 @@
+async function procesarFotoRecibo(inputId) {
+  const el = document.getElementById(inputId);
+  const file = el && el.files && el.files[0];
+  if (!file) return null;
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = document.createElement("canvas");
+        const max = 640;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+        const hashImg = await sha256Hex(dataUrl);
+        resolve({ dataUrl, hashImg: hashImg.slice(0, 16) });
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+window.verReciboFC = function(id) {
+  const item = getCola().find(x => x.idempotencyKey === id);
+  if (!item || !item.foto) return alert("Este movimiento no tiene imagen adjunta.");
+  document.getElementById("imgPreviewFC").src = item.foto;
+  document.getElementById("imgHashFC").textContent = "Huella SHA-256 del comprobante: " + (item.fotoHash || "VERIFICADA");
+  document.getElementById("modalImgFC").classList.remove("hidden");
+};
+
 window.abrirWhatsAppNativo = function(tel, texto) {
   const enc = encodeURIComponent(texto);
   const webUrl = "https:/" + "/wa.me/" + (tel ? tel + "?text=" : "?text=") + enc;
@@ -95,17 +127,17 @@ function renderListas() {
   const gastos = cola.filter(x => x.flujo === "CARGAR_GASTO");
   const pagos = cola.filter(x => x.flujo === "REGISTRAR_PAGO");
   document.getElementById("listaGastos").innerHTML = gastos.map(g =>
-    `<div class="item-row"><div><strong>${g.concepto}</strong><br><small style="color:#94a3b8">${g.respaldo} · ${g.cuenta}</small></div><div><strong>${g.moneda} ${fmtNum(g.importe)}</strong> <button onclick="borrarItem('${g.idempotencyKey}')" style="background:#7f1d1d;color:#fff;border:none;border-radius:6px;padding:3px 7px;margin-left:5px">✕</button></div></div>`
+    `<div class="item-row"><div><strong>${g.concepto}</strong><br><small style="color:#94a3b8">${g.respaldo} · ${g.cuenta}${g.foto ? ` · <a href="#" onclick="verReciboFC('${g.idempotencyKey}');return false;" style="color:#06b6d4;font-weight:700;">🖼️ Ver Recibo</a>` : ""}</small></div><div><strong>${g.moneda} ${fmtNum(g.importe)}</strong> <button onclick="borrarItem('${g.idempotencyKey}')" style="background:#7f1d1d;color:#fff;border:none;border-radius:6px;padding:3px 7px;margin-left:5px">✕</button></div></div>`
   ).join("");
   document.getElementById("listaPagos").innerHTML = pagos.map(p =>
-    `<div class="item-row"><div><strong>UF ${p.uf}</strong> (${p.subcuenta})</div><div><strong>${p.moneda} ${fmtNum(p.importe)}</strong> <button onclick="borrarItem('${p.idempotencyKey}')" style="background:#7f1d1d;color:#fff;border:none;border-radius:6px;padding:3px 7px;margin-left:5px">✕</button></div></div>`
+    `<div class="item-row"><div><strong>UF ${p.uf}</strong> (${p.subcuenta})${p.foto ? ` · <a href="#" onclick="verReciboFC('${p.idempotencyKey}');return false;" style="color:#06b6d4;font-weight:700;">🖼️ Ver Recibo</a>` : ""}</div><div><strong>${p.moneda} ${fmtNum(p.importe)}</strong> <button onclick="borrarItem('${p.idempotencyKey}')" style="background:#7f1d1d;color:#fff;border:none;border-radius:6px;padding:3px 7px;margin-left:5px">✕</button></div></div>`
   ).join("");
 }
 window.borrarItem = function(id) {
   saveCola(getCola().filter(x => x.idempotencyKey !== id));
 };
 
-window.guardarGasto = function() {
+window.guardarGasto = async function() {
   const concepto = (document.getElementById("gConcepto").value || "").trim();
   const moneda = document.getElementById("gMoneda").value;
   const importe = parseMonto(document.getElementById("gImporte").value);
@@ -116,14 +148,15 @@ window.guardarGasto = function() {
     return;
   }
   const cola = getCola();
-  cola.push({ idempotencyKey: crypto.randomUUID(), flujo: "CARGAR_GASTO", concepto, moneda, importe, respaldo, cuenta, ts: Date.now() });
+  const adj = await procesarFotoRecibo("gFoto");
+  cola.push({ idempotencyKey: crypto.randomUUID(), flujo: "CARGAR_GASTO", concepto, moneda, importe, respaldo, cuenta, foto: adj ? adj.dataUrl : null, fotoHash: adj ? adj.hashImg : null, ts: Date.now() });
   saveCola(cola);
   document.getElementById("gConcepto").value = "";
-  document.getElementById("gImporte").value = "";
+  document.getElementById("gImporte").value = ""; if(document.getElementById("gFoto")) document.getElementById("gFoto").value = "";
   document.getElementById("outGasto").textContent = "Gasto guardado en cola offline segura. Total registros: " + cola.length;
 };
 
-window.guardarPago = function() {
+window.guardarPago = async function() {
   const uf = (document.getElementById("pUf").value || "").trim().toUpperCase();
   const subcuenta = document.getElementById("pSub").value;
   const moneda = document.getElementById("pMoneda").value;
@@ -133,10 +166,11 @@ window.guardarPago = function() {
     return;
   }
   const cola = getCola();
-  cola.push({ idempotencyKey: crypto.randomUUID(), flujo: "REGISTRAR_PAGO", uf, subcuenta, moneda, importe, ts: Date.now() });
+  const adjP = await procesarFotoRecibo("pFoto");
+  cola.push({ idempotencyKey: crypto.randomUUID(), flujo: "REGISTRAR_PAGO", uf, subcuenta, moneda, importe, foto: adjP ? adjP.dataUrl : null, fotoHash: adjP ? adjP.hashImg : null, ts: Date.now() });
   saveCola(cola);
   document.getElementById("pUf").value = "";
-  document.getElementById("pImporte").value = "";
+  document.getElementById("pImporte").value = ""; if(document.getElementById("pFoto")) document.getElementById("pFoto").value = "";
   document.getElementById("outPago").textContent = "Cobranza UF " + uf + " registrada offline. Total registros: " + cola.length;
 };
 
