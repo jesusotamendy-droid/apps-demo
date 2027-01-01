@@ -43,7 +43,7 @@ window.pedirActivacionWhatsApp = () => {
 
 window.pegarClave = async () => {
   try { document.getElementById("licenseInput").value = await navigator.clipboard.readText(); }
-  catch (e) { alert("Mantén presionado el cuadro y selecciona Pegar."); }
+  catch (e) { const inp = document.getElementById("licenseInput"); if(inp) inp.focus(); alert("Toca el cuadro azul y selecciona Pegar."); }
 };
 
 window.activarLicencia = async () => {

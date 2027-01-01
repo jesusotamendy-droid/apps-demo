@@ -1,3 +1,7 @@
+function generarUUIDSeguro() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return generarUUIDSeguro();
+  return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
 function verificarAccesoFC() {
   if (localStorage.getItem("folioclaro_licencia_v1")) return true;
   const pr = estadoPruebaFolioClaro();
@@ -161,7 +165,7 @@ window.guardarGasto = async function() {
   }
   const cola = getCola();
   const adj = await procesarFotoRecibo("gFoto");
-  cola.push({ idempotencyKey: crypto.randomUUID(), flujo: "CARGAR_GASTO", concepto, moneda, importe, respaldo, cuenta, foto: adj ? adj.dataUrl : null, fotoHash: adj ? adj.hashImg : null, ts: Date.now() });
+  cola.push({ idempotencyKey: generarUUIDSeguro(), flujo: "CARGAR_GASTO", concepto, moneda, importe, respaldo, cuenta, foto: adj ? adj.dataUrl : null, fotoHash: adj ? adj.hashImg : null, ts: Date.now() });
   saveCola(cola);
   document.getElementById("gConcepto").value = "";
   document.getElementById("gImporte").value = ""; if(document.getElementById("gFoto")) document.getElementById("gFoto").value = "";
@@ -180,7 +184,7 @@ window.guardarPago = async function() {
   }
   const cola = getCola();
   const adjP = await procesarFotoRecibo("pFoto");
-  cola.push({ idempotencyKey: crypto.randomUUID(), flujo: "REGISTRAR_PAGO", uf, subcuenta, moneda, importe, foto: adjP ? adjP.dataUrl : null, fotoHash: adjP ? adjP.hashImg : null, ts: Date.now() });
+  cola.push({ idempotencyKey: generarUUIDSeguro(), flujo: "REGISTRAR_PAGO", uf, subcuenta, moneda, importe, foto: adjP ? adjP.dataUrl : null, fotoHash: adjP ? adjP.hashImg : null, ts: Date.now() });
   saveCola(cola);
   document.getElementById("pUf").value = "";
   document.getElementById("pImporte").value = ""; if(document.getElementById("pFoto")) document.getElementById("pFoto").value = "";

@@ -19,7 +19,7 @@ window.abrirWhatsAppNativo = function(tel, texto) {
 
 async function pegarClaveBCV() {
   try { document.getElementById("licenseInput").value = await navigator.clipboard.readText(); }
-  catch (e) { alert("Mantén presionado el cuadro y selecciona Pegar."); }
+  catch (e) { const inp = document.getElementById("licenseInput"); if(inp) inp.focus(); alert("Toca el cuadro azul y selecciona Pegar."); }
 }
 const SECRET_KEY = "COTIZABCV_SECRET_2026";
 const VENDEDOR_WA = "584148484882";
