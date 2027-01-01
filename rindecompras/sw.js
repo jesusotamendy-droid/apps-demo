@@ -1,4 +1,4 @@
-const CACHE = "rindecompras-ar-v4";
+const CACHE = "rindecompras-ar-v821246";
 const ASSETS = ['./', 'index.html', 'app.js', 'security.js', 'sw.js', 'ESTADO_PROYECTO.md', 'styles.css', 'manifest.json', 'icon-192.png', 'logic.js', 'ui.js', 'icon-512.png', 'favicon.ico', 'wrangler.jsonc', 'apple-touch-icon.png'];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
