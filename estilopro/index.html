@@ -102,7 +102,7 @@
 const ECDSA_PUB_JWK = {"kty":"EC","crv":"P-256","x":"YBdA5ZRCbVw64xceiCq8bqvxZ_9RF2VtS526ucuZpK0","y":"DDLfrIvDxvdos0fesW_dVzBVbnCJWd4GJb1zMAad1do"};
 window.salirApp = function() {
   if (window.AndroidApp && typeof window.AndroidApp.cerrar === "function") window.AndroidApp.cerrar();
-  else alert("✅ Datos guardados localmente. Puedes cerrar la pestana.");
+  else window.location.href = "https://jesusotamendy-droid.github.io/apps-demo/";
 };
 window.getEstiloDevId = function() {
   let id = localStorage.getItem("estilopro_dev_id_v1");
@@ -193,15 +193,19 @@ window.addEventListener("DOMContentLoaded", window.actualizarBadgeEstiloPro);
 window.compartirApp = function() {
   const titulo = "EstiloPro Salon y Belleza";
   const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, rapido y con 5 dias de prueba gratis).
-👉 Abre y pruebala gratis aqui: https://github.ioestilopro/
+👉 Abre y pruebala gratis aqui: https://jesusotamendy-droid.github.io/apps-demo/estilopro/
 🔑 Cuando quieras activar tu licencia escribeme: https://" + "wa.me/584148484882?text=" + encodeURIComponent("Hola! Estoy probando *" + titulo + "* y quiero activar mi licencia.");
   if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
     window.AndroidApp.compartirApp(titulo, texto);
-  } else if (navigator.share) {
-    navigator.share({ title: titulo, text: texto }).catch(() => {});
-  } else {
-    window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
+    return;
   }
+  if (navigator.share) {
+    navigator.share({ title: titulo, text: texto, url: "https://jesusotamendy-droid.github.io/apps-demo/estilopro/" }).catch(() => {
+      window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
+    });
+    return;
+  }
+  window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
 };
 </script>
 
