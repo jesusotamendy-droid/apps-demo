@@ -225,7 +225,7 @@ window.addEventListener("DOMContentLoaded", () => {
     const last = logs[logs.length - 1];
     if (!last) return alert("Primero captura una ubicación.");
     const payload = JSON.stringify({ unidad: last.unidad, lat: last.lat, lng: last.lng, hash: last.hash.slice(0, 16) });
-    window.open("https://wa.me" + encodeURIComponent("🛰️ Reporte GeoShield:\n" + payload), "_blank");
+    window.location.href = "https:/" + "/wa.me/?text=" + encodeURIComponent("🛰️ Reporte GeoShield:\n" + payload);
   });
   document.getElementById("btn-gen-key")?.addEventListener("click", () => {
     const lbl = (document.getElementById("device-label").value || "UNIDAD").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -234,11 +234,22 @@ window.addEventListener("DOMContentLoaded", () => {
     alert("✅ Clave creada y asignada: " + clave);
   });
   document.getElementById("btn-import-json")?.addEventListener("click", () => {
+    const raw = (document.getElementById("json-in").value || "").trim();
+    if (!raw) return alert("⚠️ Pega primero el reporte recibido por WhatsApp.");
     try {
-      const data = JSON.parse(document.getElementById("json-in").value.trim());
-      actualizarMapa(Number(data.lat), Number(data.lng), data.unidad || "Unidad Remota");
-      alert("✅ Unidad ubicada en el mapa.");
-    } catch (e) { alert("❌ JSON inválido."); }
+      const m = raw.match(/\{[\s\S]*\}/);
+      if (m) {
+        const d = JSON.parse(m[0]);
+        if (!isNaN(Number(d.lat)) && !isNaN(Number(d.lng))) {
+          actualizarMapa(Number(d.lat), Number(d.lng), d.unidad || "Unidad Remota");
+          alert("✅ Unidad " + (d.unidad || "") + " ubicada en el mapa.");
+          return;
+        }
+      }
+      const c = raw.match(/(-?\d{1,3}\.\d+)\s*[,\s]+\s*(-?\d{1,3}\.\d+)/);
+      if (c) { actualizarMapa(Number(c[1]), Number(c[2]), "Coordenada GPS"); alert("✅ Ubicado en mapa."); return; }
+      alert("❌ Pega un reporte válido. Ej: {\"unidad\":\"TRK-01\",\"lat\":10.66,\"lng\":-63.25}");
+    } catch (e) { alert("❌ Error leyendo reporte: " + e.message); }
   });
   document.getElementById("btn-export-gs")?.addEventListener("click", async () => {
     const logs = JSON.parse(localStorage.getItem(KEY_GS_LOG) || "[]");
