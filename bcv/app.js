@@ -1,3 +1,10 @@
+function bcvTrialVigente() {
+  if (localStorage.getItem("licencia_activa")) return true;
+  let ini = parseInt(localStorage.getItem("bcv_trial_start_v1") || "0", 10);
+  if (!ini) { ini = Date.now(); localStorage.setItem("bcv_trial_start_v1", String(ini)); }
+  return Math.floor((Date.now() - ini) / 86400000) < 5;
+}
+
 window.abrirWhatsAppNativo = function(tel, texto) {
   const enc = encodeURIComponent(texto);
   const webUrl = "https:/" + "/wa.me/" + (tel ? tel + "?text=" : "?text=") + enc;
@@ -114,6 +121,7 @@ function tasaManual() {
 }
 
 function agregarProducto() {
+  if (!bcvTrialVigente()) { document.getElementById("lockScreen").classList.remove("hidden"); return; }
   const nombre = document.getElementById("prodName").value.trim();
   const precio = parseFloat(document.getElementById("prodPrice").value);
   const cant = parseInt(document.getElementById("prodQty").value, 10) || 1;

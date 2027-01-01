@@ -1,3 +1,14 @@
+function verificarAccesoFC() {
+  if (localStorage.getItem("folioclaro_licencia_v1")) return true;
+  const pr = estadoPruebaFolioClaro();
+  if (!pr.activa) {
+    alert("🔒 Tu período de prueba gratuita de 5 días ha finalizado.\n\nSolicita tu licencia EXP-V1 por WhatsApp (+58 414-8484882) en la pestaña Cierre / Licencia.");
+    if (typeof window.verFlujo === "function") window.verFlujo("cierre", document.getElementById("btn-cierre"));
+    return false;
+  }
+  return true;
+}
+
 async function procesarFotoRecibo(inputId) {
   const el = document.getElementById(inputId);
   const file = el && el.files && el.files[0];
@@ -138,6 +149,7 @@ window.borrarItem = function(id) {
 };
 
 window.guardarGasto = async function() {
+  if (!verificarAccesoFC()) return;
   const concepto = (document.getElementById("gConcepto").value || "").trim();
   const moneda = document.getElementById("gMoneda").value;
   const importe = parseMonto(document.getElementById("gImporte").value);
@@ -157,6 +169,7 @@ window.guardarGasto = async function() {
 };
 
 window.guardarPago = async function() {
+  if (!verificarAccesoFC()) return;
   const uf = (document.getElementById("pUf").value || "").trim().toUpperCase();
   const subcuenta = document.getElementById("pSub").value;
   const moneda = document.getElementById("pMoneda").value;

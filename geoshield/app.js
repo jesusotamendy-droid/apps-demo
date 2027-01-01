@@ -115,11 +115,11 @@ async function gsSha256(texto) {
 }
 
 function gsTieneAcceso() {
-  if (typeof window.estadoLicenciaEstiloPro === "function") {
-    const est = window.estadoLicenciaEstiloPro();
-    return est.activa || est.enPrueba;
-  }
-  return true;
+  if (localStorage.getItem("geoshield_lic_v1") || localStorage.getItem("geoshield_licencia")) return true;
+  let ini = parseInt(localStorage.getItem("geoshield_trial_start_v1") || "0", 10);
+  if (!ini) { ini = Date.now(); localStorage.setItem("geoshield_trial_start_v1", String(ini)); }
+  const dias = Math.floor((Date.now() - ini) / 86400000);
+  return dias < 5;
 }
 
 window.activarLicGS = async (val) => {
@@ -199,7 +199,11 @@ window.addEventListener("DOMContentLoaded", () => {
   if (typeof window.estadoLicenciaEstiloPro === "function") {
     const est = window.estadoLicenciaEstiloPro();
     const badge = document.getElementById("trialBadge");
-    if (badge) badge.textContent = est.activa ? "✅ Licencia Activa" : `Prueba: ${est.diasRestantes} dia(s)`;
+    let iniG = parseInt(localStorage.getItem("geoshield_trial_start_v1") || "0", 10);
+    if (!iniG) { iniG = Date.now(); localStorage.setItem("geoshield_trial_start_v1", String(iniG)); }
+    const restG = Math.max(0, 5 - Math.floor((Date.now() - iniG) / 86400000));
+    const actG = !!(localStorage.getItem("geoshield_lic_v1") || localStorage.getItem("geoshield_licencia"));
+    if (badge) badge.textContent = actG ? "✅ Licencia Activa" : (restG > 0 ? `Prueba: ${restG} dia(s)` : "🔒 Prueba Vencida");
   }
   if (typeof L !== "undefined" && document.getElementById("map")) {
     map = L.map("map").setView([10.667, -63.25], 13);
