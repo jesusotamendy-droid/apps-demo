@@ -1,3 +1,17 @@
+window.verificarYQuemarClave = async function(claveRaw, appKey, soloConsultar = false) {
+  const clean = (claveRaw || "").replace(/[\s"'“”\u200B-\u200D\uFEFF]/g, "").toUpperCase();
+  if (!clean) return false;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clean));
+  const huella = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  const storeKey = appKey + "_burned_keys_v1";
+  const lista = JSON.parse(localStorage.getItem(storeKey) || "[]");
+  if (lista.includes(huella)) return false;
+  if (!soloConsultar) {
+    lista.push(huella);
+    localStorage.setItem(storeKey, JSON.stringify(lista));
+  }
+  return true;
+};
 function generarUUIDSeguro() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return generarUUIDSeguro();
   return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
@@ -243,6 +257,8 @@ window.activarLic = async function() {
     document.getElementById("outCierre").textContent = "Licencia vencida el " + venceEl + " (modo solo lectura). SHA-256: " + h.slice(0, 16) + "...";
     return;
   }
+  if (!(await window.verificarYQuemarClave(raw, "folioclaro", true))) { document.getElementById("outCierre").textContent = "🚫 Esta clave EXP-V1 ya fue utilizada y quedó quemada."; return; }
+  await window.verificarYQuemarClave(raw, "folioclaro", false);
   localStorage.setItem(KEY_LIC, raw);
   document.getElementById("outCierre").textContent = "✅ Licencia verificada offline hasta " + venceEl + " (" + maxUfStr + " UF). SHA-256: " + h.slice(0, 16) + "...";
 };

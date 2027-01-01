@@ -1,3 +1,17 @@
+window.verificarYQuemarClave = async function(claveRaw, appKey, soloConsultar = false) {
+  const clean = (claveRaw || "").replace(/[\s"'“”\u200B-\u200D\uFEFF]/g, "").toUpperCase();
+  if (!clean) return false;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clean));
+  const huella = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  const storeKey = appKey + "_burned_keys_v1";
+  const lista = JSON.parse(localStorage.getItem(storeKey) || "[]");
+  if (lista.includes(huella)) return false;
+  if (!soloConsultar) {
+    lista.push(huella);
+    localStorage.setItem(storeKey, JSON.stringify(lista));
+  }
+  return true;
+};
 function bcvTrialVigente() {
   if (localStorage.getItem("licencia_activa")) return true;
   let ini = parseInt(localStorage.getItem("bcv_trial_start_v1") || "0", 10);
@@ -66,11 +80,13 @@ async function verificarLicencia() {
 
 async function activarLicencia() {
   const val = document.getElementById("licenseInput").value.replace(/[\s"'“”\u200B-\u200D\uFEFF]/g, "").toUpperCase();
+  if (!(await window.verificarYQuemarClave(val, "bcv", true))) { alert("🚫 Esta clave ya fue utilizada y quedó quemada (un solo uso)."); return; }
   localStorage.setItem("licencia_activa", val);
   if (await verificarLicencia()) {
     document.getElementById("lockScreen").classList.add("hidden");
     const b = document.getElementById("btnOpenLicBCV"); if (b) { b.textContent = "✅ Activa"; b.style.background = "#10b981"; }
-    alert("✅ ¡Suscripción activada para este dispositivo!");
+    await window.verificarYQuemarClave(val, "bcv", false);
+    alert("✅ ¡Suscripción activada y vinculada a este dispositivo (uso único)!");
   } else {
     localStorage.removeItem("licencia_activa");
     alert("❌ Clave inválida, vencida o pertenece a otro teléfono.");

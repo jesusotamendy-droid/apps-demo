@@ -1,3 +1,17 @@
+window.verificarYQuemarClave = async function(claveRaw, appKey, soloConsultar = false) {
+  const clean = (claveRaw || "").replace(/[\s"'“”\u200B-\u200D\uFEFF]/g, "").toUpperCase();
+  if (!clean) return false;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clean));
+  const huella = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  const storeKey = appKey + "_burned_keys_v1";
+  const lista = JSON.parse(localStorage.getItem(storeKey) || "[]");
+  if (lista.includes(huella)) return false;
+  if (!soloConsultar) {
+    lista.push(huella);
+    localStorage.setItem(storeKey, JSON.stringify(lista));
+  }
+  return true;
+};
 window.abrirWhatsAppNativo = function(tel, texto) {
   const enc = encodeURIComponent(texto);
   const webUrl = "https:/" + "/wa.me/" + (tel ? tel + "?text=" : "?text=") + enc;
@@ -131,6 +145,8 @@ window.activarLicGS = async (val) => {
   if (typeof window.activarLicenciaEstiloPro === "function") {
     const ok = await window.activarLicenciaEstiloPro(clean);
     if (ok) {
+      if (!(await window.verificarYQuemarClave(clean, "geoshield", true))) { alert("🚫 Esta clave GS1 ya fue utilizada y quedó quemada."); return; }
+      await window.verificarYQuemarClave(clean, "geoshield", false);
       document.getElementById("trialBadge").textContent = "✅ Licencia Activa";
       alert("✅ ¡GeoShield activado con firma ECDSA P-256!");
     } else {

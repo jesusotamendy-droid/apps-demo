@@ -1,3 +1,17 @@
+window.verificarYQuemarClave = async function(claveRaw, appKey, soloConsultar = false) {
+  const clean = (claveRaw || "").replace(/[\s"'“”\u200B-\u200D\uFEFF]/g, "").toUpperCase();
+  if (!clean) return false;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clean));
+  const huella = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  const storeKey = appKey + "_burned_keys_v1";
+  const lista = JSON.parse(localStorage.getItem(storeKey) || "[]");
+  if (lista.includes(huella)) return false;
+  if (!soloConsultar) {
+    lista.push(huella);
+    localStorage.setItem(storeKey, JSON.stringify(lista));
+  }
+  return true;
+};
 window.abrirWhatsAppNativo = function(tel, texto) {
   const enc = encodeURIComponent(texto);
   const webUrl = "https:/" + "/wa.me/" + (tel ? tel + "?text=" : "?text=") + enc;
@@ -52,11 +66,13 @@ window.pegarClave = async () => {
 
 window.activarLicencia = async () => {
   const val = document.getElementById("licenseInput").value.trim().toUpperCase();
+  if (!(await window.verificarYQuemarClave(val, "rinde", true))) { alert("🚫 Esta clave ya fue utilizada y quedó quemada."); return; }
   if (await Security.validarClave(val)) {
     localStorage.setItem("bcv_license", val);
     document.getElementById("lockScreen").classList.add("hidden");
     document.getElementById("trialBanner").classList.add("hidden");
-    alert("✅ ¡RindeCompras AR activada con éxito!");
+    await window.verificarYQuemarClave(val, "rinde", false);
+    alert("✅ ¡RindeCompras AR activada y quemada para este dispositivo!");
   } else {
     alert("❌ Clave inválida o vencida para " + Security.obtenerDeviceId());
   }
