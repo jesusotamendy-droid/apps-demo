@@ -51,7 +51,7 @@ async function activarLicencia() {
 
 async function actualizarTasaBCV() {
   try {
-    const url = ["https:", "", "https://dolarapi.com", "v1", "dolares", "oficial"].join("/");
+    const url = "https:/" + "/https://dolarapi.com";
     const res = await fetch(url);
     const data = await res.json();
     if (data && data.promedio) {
@@ -147,10 +147,10 @@ function verEstadoCuenta() {
     document.getElementById("lockScreen").classList.add("hidden");
   } else if (rest > 0) {
     document.getElementById("lockScreen").classList.add("hidden");
-    const rateBar = document.querySelector(".rate-bar");
+    const rateBar = document.getElementById("rateControls");
     if (rateBar) {
       const tag = document.createElement("span");
-      tag.style.cssText = "background:#fde047;color:#0f172a;padding:2px 6px;border-radius:4px;font-weight:700;cursor:pointer;margin-left:6px;";
+      tag.className = "trial-pill";
       tag.textContent = `🎁 ${rest}d · 🔑 Activar`;
       tag.onclick = () => document.getElementById("lockScreen").classList.remove("hidden");
       rateBar.appendChild(tag);

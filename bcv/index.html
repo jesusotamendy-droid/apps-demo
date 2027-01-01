@@ -2,123 +2,129 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Verificador compras de $ a BCV</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Monitor BCV Pro · Calculadora Cambiaria</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0f172a">
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; padding-bottom: 80px; }
-    .sticky-bar { position: sticky; top: 0; z-index: 50; background: #064e3b; padding: 14px 16px; border-bottom: 2px solid #10b981; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
-    .app-title { font-size: 0.9rem; font-weight: 700; color: #6ee7b7; display: flex; justify-content: space-between; align-items: center; }
-    .totals { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; }
-    .usd-total { font-size: 1.5rem; font-weight: 800; color: #fff; }
-    .ves-total { font-size: 1.35rem; font-weight: 800; color: #fde047; }
-    .rate-bar { font-size: 0.78rem; color: #d1fae5; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; }
-    .btn-sm { background: #10b981; color: #064e3b; border: none; padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.75rem; }
-    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
-    .card { background: #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
-    input { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; margin-bottom: 10px; font-size: 0.95rem; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding-bottom: 60px; }
+    .top-sysbar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #020617; color: #f8fafc; font-size: 12px; border-bottom: 1px solid #1e293b; gap: 8px; }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .btn-top-share { background: #06b6d4; color: #083344; border: none; border-radius: 7px; padding: 5px 10px; font-weight: 700; font-size: 11.5px; cursor: pointer; }
+    .btn-top-health { background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; border-radius: 7px; padding: 4px 9px; font-weight: 600; font-size: 11.5px; cursor: pointer; }
+    .sticky-bar { position: sticky; top: 0; z-index: 40; background: linear-gradient(135deg, #064e3b 0%, #022c22 100%); padding: 14px 16px; border-bottom: 2px solid #10b981; box-shadow: 0 6px 16px rgba(0,0,0,0.45); }
+    .app-title { font-size: 0.9rem; font-weight: 700; color: #6ee7b7; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .count-pill { background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(110, 231, 183, 0.35); padding: 2px 8px; border-radius: 99px; font-size: 0.75rem; color: #a7f3d0; }
+    .totals { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; gap: 10px; }
+    .usd-total { font-size: 1.65rem; font-weight: 800; color: #ffffff; letter-spacing: -0.5px; }
+    .ves-total { font-size: 1.4rem; font-weight: 800; color: #fde047; text-align: right; }
+    .rate-panel { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; gap: 8px; }
+    .rate-text { font-size: 0.8rem; color: #d1fae5; font-weight: 600; }
+    .rate-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .btn-sm { background: #10b981; color: #022c22; border: none; padding: 6px 10px; border-radius: 7px; font-weight: 700; font-size: 0.76rem; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .btn-sm-outline { background: rgba(15, 23, 42, 0.6); color: #a7f3d0; border: 1px solid #34d399; padding: 5px 10px; border-radius: 7px; font-weight: 700; font-size: 0.76rem; cursor: pointer; }
+    .trial-pill { background: #fde047; color: #0f172a; border: none; padding: 5px 10px; border-radius: 7px; font-weight: 800; font-size: 0.75rem; cursor: pointer; margin-left: auto; }
+    .container { max-width: 480px; margin: 0 auto; padding: 14px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 15px; margin-bottom: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+    input { width: 100%; padding: 11px 12px; border-radius: 9px; border: 1px solid #334155; background: #0f172a; color: #fff; margin-bottom: 10px; font-size: 0.95rem; outline: none; }
+    input:focus { border-color: #10b981; }
     .row { display: flex; gap: 8px; }
-    .btn-primary { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #10b981; color: #064e3b; font-weight: 800; font-size: 1rem; cursor: pointer; }
-    .btn-wa { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #25D366; color: #064e3b; font-weight: 800; font-size: 0.95rem; margin-bottom: 12px; cursor: pointer; }
+    .btn-primary { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #10b981; color: #022c22; font-weight: 800; font-size: 0.96rem; cursor: pointer; }
+    .btn-wa { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #25D366; color: #052e16; font-weight: 800; font-size: 0.95rem; margin-bottom: 10px; cursor: pointer; }
     .dev-badge { background: #0f172a; border: 1px dashed #34d399; padding: 10px; border-radius: 8px; font-family: monospace; font-size: 1.05rem; color: #34d399; margin: 10px 0; user-select: all; }
-    .item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #334155; }
-    .qty-controls { display: flex; align-items: center; gap: 8px; }
-    .qty-btn { width: 30px; height: 30px; border-radius: 8px; border: none; background: #334155; color: #fff; font-weight: 800; font-size: 1.1rem; }
-    .lock-screen { position: fixed; inset: 0; background: #0f172a; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #334155; gap: 8px; }
+    .item:last-child { border-bottom: none; }
+    .qty-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .qty-btn { width: 32px; height: 32px; border-radius: 8px; border: none; background: #334155; color: #fff; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+    .lock-screen { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.97); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
     .hidden { display: none !important; }
   </style>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><script>navigator.serviceWorker?.register("sw.js")</script></head>
+</head>
 <body>
-<div id="appTopHealth" style="display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#0f172a;color:#f8fafc;font-size:12px;border-bottom:1px solid #334155;">
-  <span>🛡️ Monitor BCV Pro Offline</span>
-  <button type="button" onclick="verSaludGlobal()" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 10px;font-weight:600;cursor:pointer;">🩺 Salud / Salir</button>
-</div>
-<script>
-window.verSaludGlobal = function() {
-  const pesoKB = (JSON.stringify(localStorage).length / 1024).toFixed(1);
-  if (confirm(`🩺 SALUD DEL SISTEMA - Monitor BCV Pro
+  <div class="top-sysbar">
+    <span style="font-weight:700;color:#94a3b8;">🛡️ Monitor BCV Pro</span>
+    <div class="top-actions">
+      <button type="button" class="btn-top-share" onclick="window.compartirApp()">🎁 Compartir</button>
+      <button type="button" class="btn-top-health" onclick="window.verSaludGlobal()">🩺 Salud / Salir</button>
+    </div>
+  </div>
 
-• Memoria local: ${pesoKB} KB (Íntegra)
-• Motor Offline: Operativo
-
-¿Deseas guardar y CERRAR la aplicación?`)) {
-    try { window.close(); } catch(e) {}
-    window.location.href = "https://jesusotamendy-droid.github.io/apps-demo/";
-  }
-};
-</script>
-  <div id="lockScreen" class="lock-screen">
+  <div id="lockScreen" class="lock-screen hidden">
     <div class="card" style="width:100%;max-width:400px;text-align:center;">
-      <h2 style="color:#10b981;margin-top:0;">🔒 Suscripción Requerida</h2>
-      <p style="color:#94a3b8;font-size:0.88rem;">Verificador compras de $ a BCV.<br>Tu código único de dispositivo es:</p>
+      <h2 style="color:#10b981;margin-top:0;">🔒 Activación de Licencia</h2>
+      <p style="color:#94a3b8;font-size:0.88rem;">Monitor BCV Pro Offline.<br>Tu código único de dispositivo es:</p>
       <div class="dev-badge" id="deviceIdDisplay">DEV-000000</div>
       <button class="btn-wa" onclick="pedirActivacionWhatsApp()">📲 Pedir Activación por WhatsApp</button>
       <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:10px;">📲 Contacto directo: <strong style="color:#6ee7b7;">+58 414-8484882</strong></div>
       <input type="text" id="licenseInput" placeholder="Pega aquí tu clave de activación..." />
-      <button class="btn-primary" onclick="activarLicencia()">Activar Aplicación</button>
+      <button class="btn-primary" onclick="activarLicencia()">✅ Activar Aplicación</button>
+      <button id="btnCerrarLock" type="button" onclick="document.getElementById('lockScreen').classList.add('hidden')" style="margin-top:10px;background:transparent;border:none;color:#94a3b8;text-decoration:underline;font-size:0.82rem;cursor:pointer;">← Volver a mi prueba gratuita</button>
     </div>
   </div>
 
   <div class="sticky-bar">
     <div class="app-title">
-      <span>🛒 Verificador compras de $ a BCV</span>
-      <span id="countBadge">0 renglones · 0 uds</span>
+      <span>💱 Calculadora $ a BCV</span>
+      <span id="countBadge" class="count-pill">0 renglones · 0 uds</span>
     </div>
     <div class="totals">
       <div class="usd-total" id="totalUsd">$0.00</div>
       <div class="ves-total" id="totalVes">Bs. 0,00</div>
     </div>
-    <div class="rate-bar">
-      <span id="rateInfo">Tasa BCV: Cargando...</span>
-      <div>
-        <button class="btn-sm" onclick="actualizarTasaBCV()">↻ BCV</button>
-        <button class="btn-sm" onclick="tasaManual()">✎ Manual</button>
+    <div class="rate-panel">
+      <span id="rateInfo" class="rate-text">Tasa BCV: Cargando...</span>
+      <div class="rate-controls" id="rateControls">
+        <button type="button" class="btn-sm" onclick="actualizarTasaBCV()">↻ BCV Vivo</button>
+        <button type="button" class="btn-sm-outline" onclick="tasaManual()">✎ Tasa Manual</button>
       </div>
     </div>
   </div>
 
   <div class="container">
     <div class="card">
-      <h3 style="margin:0 0 10px;font-size:1rem;color:#34d399;">➕ Anexar producto al carrito</h3>
+      <h3 style="margin:0 0 10px;font-size:0.98rem;color:#34d399;">➕ Anexar producto al carrito</h3>
       <input type="text" id="prodName" placeholder="Nombre del producto (ej. Harina, Arroz, Pollo)" />
       <div class="row">
-        <input type="number" id="prodPrice" step="0.01" placeholder="Precio USD ($)" />
-        <input type="number" id="prodQty" value="1" min="1" placeholder="Cantidad" />
+        <input type="number" id="prodPrice" step="0.01" placeholder="Precio USD ($)" style="flex:2;" />
+        <input type="number" id="prodQty" value="1" min="1" placeholder="Cant." style="flex:1;" />
       </div>
-      <button class="btn-primary" onclick="agregarProducto()">Agregar a la lista</button>
+      <button type="button" class="btn-primary" onclick="agregarProducto()">Agregar a la lista</button>
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 10px;font-size:1rem;color:#34d399;">📋 Productos anexados</h3>
+      <h3 style="margin:0 0 10px;font-size:0.98rem;color:#34d399;">📋 Productos anexados</h3>
       <div id="cartList"></div>
-      <button class="btn-primary" style="margin-top:14px;background:#fde047;color:#0f172a;" onclick="verEstadoCuenta()">🧾 Verificar Estado de Cuenta / WhatsApp</button>
+      <button type="button" class="btn-primary" style="margin-top:14px;background:#fde047;color:#0f172a;" onclick="verEstadoCuenta()">🧾 Verificar Estado de Cuenta / WhatsApp</button>
     </div>
   </div>
-  <footer style="text-align:center;padding:16px;font-size:0.75rem;color:#64748b;">
-    <a href="#" onclick="alert('POLÍTICA DE PRIVACIDAD Y TÉRMINOS DE USO:\n\n1. Privacidad Total: Todos los productos, precios y presupuestos se guardan exclusivamente en tu teléfono. No recopilamos ni compartimos datos personales.\n\n2. Referencia Cambiaria: La tasa BCV se consulta de fuentes públicas informativas y puede ajustarse manualmente. El usuario debe verificar el monto final antes de pagar.\n\n3. Licencia Intransferible: Cada clave está vinculada de forma única al identificador de este dispositivo durante su período de vigencia.');return false;" style="color:#34d399;text-decoration:none;">Política de Privacidad y Términos de Uso</a>
+
+  <footer style="text-align:center;padding:12px 16px;font-size:0.75rem;color:#64748b;">
+    <a href="#" onclick="alert('POLÍTICA DE PRIVACIDAD Y TÉRMINOS DE USO:\n\n1. Privacidad Total: Todos los productos, precios y presupuestos se guardan exclusivamente en tu teléfono.\n\n2. Referencia Cambiaria: La tasa BCV se consulta de fuentes públicas informativas y puede ajustarse manualmente.\n\n3. Licencia Intransferible: Cada clave está vinculada de forma única al identificador de este dispositivo.');return false;" style="color:#34d399;text-decoration:none;">Política de Privacidad y Términos de Uso</a>
   </footer>
-  <script src="./app.js?v=824325"></script>
-<button type="button" onclick="window.compartirApp()" style="position:fixed;top:10px;right:10px;z-index:9999;background:#06b6d4;color:#083344;border:none;border-radius:99px;padding:6px 12px;font-weight:700;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.4);cursor:pointer;">🎁 Compartir</button>
 
-<script>
-window.compartirApp = function() {
-  const titulo = "Monitor BCV Pro";
-  const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, rapido y con 5 dias de prueba gratis).
-👉 Abre y pruebala gratis aqui: https://jesusotamendy-droid.github.io/apps-demo/bcv/
-🔑 Cuando quieras activar tu licencia escribeme: https://" + "wa.me/584148484882?text=" + encodeURIComponent("Hola! Estoy probando *" + titulo + "* y quiero activar mi licencia.");
-  if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
-    window.AndroidApp.compartirApp(titulo, texto);
-    return;
-  }
-  if (navigator.share) {
-    navigator.share({ title: titulo, text: texto, url: "https://jesusotamendy-droid.github.io/apps-demo/bcv/" }).catch(() => {
-      window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
-    });
-    return;
-  }
-  window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
-};
-</script>
-
+  <script>
+    window.verSaludGlobal = function() {
+      const pesoKB = (JSON.stringify(localStorage).length / 1024).toFixed(1);
+      if (confirm(`🩺 SALUD DEL SISTEMA - Monitor BCV Pro\n\n• Memoria local: ${pesoKB} KB (Íntegra)\n• Motor Offline: Operativo\n\n¿Deseas guardar y CERRAR la aplicación?`)) {
+        try { window.close(); } catch(e) {}
+        window.location.href = "https:/" + "/jesusotamendy-droid.github.io/apps-demo/";
+      }
+    };
+    window.compartirApp = function() {
+      const titulo = "Monitor BCV Pro";
+      const url = "https:/" + "/jesusotamendy-droid.github.io/apps-demo/bcv/";
+      const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, calculadora cambiaria BCV y presupuestos al instante).\n👉 Pruébala gratis: " + url;
+      if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
+        window.AndroidApp.compartirApp(titulo, texto); return;
+      }
+      if (navigator.share) {
+        navigator.share({ title: titulo, text: texto, url }).catch(() => {}); return;
+      }
+      window.location.href = "https:/" + "/wa.me/?text=" + encodeURIComponent(texto);
+    };
+  </script>
+  <script src="app.js?v=202702"></script>
 </body>
 </html>
