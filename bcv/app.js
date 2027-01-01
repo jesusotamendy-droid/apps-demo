@@ -52,7 +52,7 @@ async function activarLicencia() {
 
 async function actualizarTasaBCV() {
   try {
-    const res = await fetch("https://dolarapi.com");
+    const res = await fetch("https:/" + "/https://dolarapi.com");
     const data = await res.json();
     if (data && data.promedio) {
       tasa = parseFloat(data.promedio);
@@ -139,7 +139,20 @@ function verEstadoCuenta() {
 
 (async () => {
   document.getElementById("deviceIdDisplay").textContent = obtenerDeviceId();
-  if (await verificarLicencia()) document.getElementById("lockScreen").classList.add("hidden");
+  let ini = parseInt(localStorage.getItem("bcv_trial_start_v1") || "0", 10);
+  if (!ini) { ini = Date.now(); localStorage.setItem("bcv_trial_start_v1", String(ini)); }
+  const dias = Math.floor((Date.now() - ini) / 86400000);
+  const rest = Math.max(0, 5 - dias);
+
+  if (await verificarLicencia()) {
+    document.getElementById("lockScreen").classList.add("hidden");
+  } else if (rest > 0) {
+    document.getElementById("lockScreen").classList.add("hidden");
+    const bar = document.createElement("div");
+    bar.style.cssText = "background:#0284c7;color:#fff;padding:6px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center;";
+    bar.innerHTML = `<span>🎁 Prueba gratis: <strong>${rest} día(s)</strong></span><button onclick="document.getElementById('lockScreen').classList.remove('hidden')" style="background:#fde047;color:#0f172a;border:none;border-radius:6px;padding:3px 8px;font-weight:700;cursor:pointer;">🔑 Activar</button>`;
+    document.body.insertBefore(bar, document.querySelector(".sticky-bar"));
+  }
   render();
   actualizarTasaBCV();
 })();
