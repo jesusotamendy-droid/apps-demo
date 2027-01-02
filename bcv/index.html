@@ -42,7 +42,11 @@
   </style>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-</head>
+<style>
+.top-sysbar{display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;width:100%!important;box-sizing:border-box!important;position:relative!important;padding:8px 12px!important;}
+.top-actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important;position:static!important;margin-left:auto!important;}
+.top-actions button{position:static!important;margin:0!important;white-space:nowrap!important;}
+</style></head>
 <body>
   <div class="top-sysbar">
     <span style="font-weight:700;color:#94a3b8;">🛡️ Monitor BCV Pro</span>
@@ -127,6 +131,6 @@
       window.location.href = "https:/" + "/wa.me/?text=" + encodeURIComponent(texto);
     };
   </script>
-  <script src="app.js?v=202703"></script>
+  <script src="app.js?v=202704"></script>
 </body>
 </html>

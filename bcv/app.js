@@ -96,17 +96,21 @@ async function activarLicencia() {
 async function actualizarTasaBCV(notificar = false) {
   const bar = document.getElementById("rateInfo");
   if (bar) bar.textContent = "⏳ Consultando BCV...";
+  const dApi = "https://" + "ve." + "dolarapi" + ".com/v1/dolares/oficial";
   const fs = [
-    { u: "https://" + "ve." + "dolarapi" + ".com/v1/dolares/oficial", e: d => parseFloat(d && (d.promedio || d.venta) ? (d.promedio || d.venta) : 0) },
+    { u: dApi, e: d => parseFloat(d && (d.promedio || d.venta) ? (d.promedio || d.venta) : 0) },
+    { u: "https://" + "api." + "allorigins.win/raw?url=" + encodeURIComponent(dApi), e: d => parseFloat(d && (d.promedio || d.venta) ? (d.promedio || d.venta) : 0) },
     { u: "https://" + "pydolarve" + ".org/api/v2/dollar?monitor=bcv", e: d => parseFloat(d && d.price ? d.price : 0) },
     { u: "https://" + "open." + "er-api" + ".com/v6/latest/USD", e: d => parseFloat(d && d.rates && d.rates.VES ? d.rates.VES : 0) }
   ];
+  let ultimoErr = "";
   for (const f of fs) {
     try {
       let data = null;
-      if (window.AndroidApp && window.AndroidApp.consultarUrlNativa) {
-        const raw = window.AndroidApp.consultarUrlNativa(f.u);
-        if (raw && raw.startsWith("{")) data = JSON.parse(raw);
+      if (window.AndroidApp && typeof window.AndroidApp.consultarUrlNativa === "function") {
+        const raw = (window.AndroidApp.consultarUrlNativa(f.u) || "").trim();
+        if (raw.startsWith("{")) data = JSON.parse(raw);
+        else if (raw) ultimoErr = raw;
       }
       if (!data) {
         const res = await fetch(f.u, { cache: "no-store" });
@@ -123,10 +127,10 @@ async function actualizarTasaBCV(notificar = false) {
         if (notificar) alert("✅ Tasa BCV actualizada: Bs. " + tasa.toFixed(2));
         return;
       }
-    } catch (e) {}
+    } catch (e) { ultimoErr = e.message || "ERR"; }
   }
   render();
-  if (notificar) alert("⚠️ Sin respuesta de BCV. Revisa tu conexión o usa ✎ Manual.");
+  if (notificar) alert("⚠️ Sin conexión con BCV (" + (ultimoErr || "Red") + "). Verifica datos/WiFi o usa ✎ Manual.");
 }
 window.addEventListener("online", () => actualizarTasaBCV(false));
 document.addEventListener("visibilitychange", () => { if (!document.hidden && navigator.onLine) actualizarTasaBCV(false); });
