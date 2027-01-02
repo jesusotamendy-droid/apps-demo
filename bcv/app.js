@@ -95,58 +95,38 @@ async function activarLicencia() {
 
 async function actualizarTasaBCV(notificar = false) {
   const bar = document.getElementById("rateInfo");
-  if (bar) bar.textContent = "⏳ Consultando tasa oficial BCV...";
-  const fuentes = [
-    {
-      url: "https://" + "ve." + "dolarapi" + ".com/v1/dolares/oficial",
-      extraer: d => parseFloat(d && (d.promedio || d.venta) ? (d.promedio || d.venta) : 0)
-    },
-    {
-      url: "https://" + "pydolarve" + ".org/api/v2/dollar?monitor=bcv",
-      extraer: d => parseFloat(d && d.price ? d.price : 0)
-    },
-    {
-      url: "https://" + "open." + "er-api" + ".com/v6/latest/USD",
-      extraer: d => parseFloat(d && d.rates && d.rates.VES ? d.rates.VES : 0)
-    }
+  if (bar) bar.textContent = "⏳ Consultando BCV...";
+  const fs = [
+    { u: "https://" + "ve." + "dolarapi" + ".com/v1/dolares/oficial", e: d => parseFloat(d && (d.promedio || d.venta) ? (d.promedio || d.venta) : 0) },
+    { u: "https://" + "pydolarve" + ".org/api/v2/dollar?monitor=bcv", e: d => parseFloat(d && d.price ? d.price : 0) },
+    { u: "https://" + "open." + "er-api" + ".com/v6/latest/USD", e: d => parseFloat(d && d.rates && d.rates.VES ? d.rates.VES : 0) }
   ];
-
-  for (const f of fuentes) {
+  for (const f of fs) {
     try {
       let data = null;
-      if (window.AndroidApp && typeof window.AndroidApp.consultarUrlNativa === "function") {
-        const raw = window.AndroidApp.consultarUrlNativa(f.url);
-        if (raw) data = JSON.parse(raw);
+      if (window.AndroidApp && window.AndroidApp.consultarUrlNativa) {
+        const raw = window.AndroidApp.consultarUrlNativa(f.u);
+        if (raw && raw.startsWith("{")) data = JSON.parse(raw);
       }
       if (!data) {
-        const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 6000);
-        const res = await fetch(f.url, { cache: "no-store", signal: ctrl.signal });
-        clearTimeout(tid);
+        const res = await fetch(f.u, { cache: "no-store" });
         if (res.ok) data = await res.json();
       }
-      const val = f.extraer(data);
+      const val = f.e(data);
       if (val > 0 && !isNaN(val)) {
         tasa = val;
-        const ahora = Date.now();
-        fuenteTasa = "BCV Oficial (" + new Date(ahora).toLocaleDateString("es-VE") + ")";
+        fuenteTasa = "BCV Oficial (" + new Date().toLocaleDateString("es-VE") + ")";
         localStorage.setItem("bcv_tasa", String(tasa));
         localStorage.setItem("bcv_fuente", fuenteTasa);
-        localStorage.setItem("bcv_last_sync", String(ahora));
+        localStorage.setItem("bcv_last_sync", String(Date.now()));
         render();
         if (notificar) alert("✅ Tasa BCV actualizada: Bs. " + tasa.toFixed(2));
         return;
       }
     } catch (e) {}
   }
-
-  const lastSync = parseInt(localStorage.getItem("bcv_last_sync") || "0", 10);
-  const horas = lastSync ? Math.floor((Date.now() - lastSync) / 3600000) : 999;
-  if (horas >= 24 && !fuenteTasa.includes("Manual")) {
-    fuenteTasa = "⚠️ Tasa +24h (Usa ✎ Manual)";
-  }
   render();
-  if (notificar) alert("⚠️ Sin conexión a servidores BCV. Se mantiene la última tasa guardada (puedes ajustarla con ✎ Tasa Manual).");
+  if (notificar) alert("⚠️ Sin respuesta de BCV. Revisa tu conexión o usa ✎ Manual.");
 }
 window.addEventListener("online", () => actualizarTasaBCV(false));
 document.addEventListener("visibilitychange", () => { if (!document.hidden && navigator.onLine) actualizarTasaBCV(false); });

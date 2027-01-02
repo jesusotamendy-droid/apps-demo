@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister()));}</script>
-  <script src="../shared/trial-guard.js"></script>
-  <meta charset="UTF-8">
+<head><script>if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister()));if("caches" in window)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));</script><meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Monitor BCV Pro · Calculadora Cambiaria</title>
   <link rel="manifest" href="manifest.json">
@@ -129,6 +127,6 @@
       window.location.href = "https:/" + "/wa.me/?text=" + encodeURIComponent(texto);
     };
   </script>
-  <script src="app.js?v=840325"></script>
+  <script src="app.js?v=202703"></script>
 </body>
 </html>
