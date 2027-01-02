@@ -95,7 +95,7 @@ async function activarLicencia() {
 
 async function actualizarTasaBCV(notificar = false) {
   const bar = document.getElementById("rateInfo");
-  if (bar && notificar) bar.textContent = "⏳ Consultando tasa oficial BCV...";
+  if (bar) bar.textContent = "⏳ Consultando tasa oficial BCV...";
   const fuentes = [
     {
       url: "https://" + "ve." + "dolarapi" + ".com/v1/dolares/oficial",
@@ -113,24 +113,29 @@ async function actualizarTasaBCV(notificar = false) {
 
   for (const f of fuentes) {
     try {
-      const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 6000);
-      const res = await fetch(f.url, { cache: "no-store", signal: ctrl.signal });
-      clearTimeout(tid);
-      if (res.ok) {
-        const data = await res.json();
-        const val = f.extraer(data);
-        if (val > 0 && !isNaN(val)) {
-          tasa = val;
-          const ahora = Date.now();
-          fuenteTasa = "BCV Oficial (" + new Date(ahora).toLocaleDateString("es-VE") + ")";
-          localStorage.setItem("bcv_tasa", String(tasa));
-          localStorage.setItem("bcv_fuente", fuenteTasa);
-          localStorage.setItem("bcv_last_sync", String(ahora));
-          render();
-          if (notificar) alert("✅ Tasa BCV actualizada: Bs. " + tasa.toFixed(2));
-          return;
-        }
+      let data = null;
+      if (window.AndroidApp && typeof window.AndroidApp.consultarUrlNativa === "function") {
+        const raw = window.AndroidApp.consultarUrlNativa(f.url);
+        if (raw) data = JSON.parse(raw);
+      }
+      if (!data) {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 6000);
+        const res = await fetch(f.url, { cache: "no-store", signal: ctrl.signal });
+        clearTimeout(tid);
+        if (res.ok) data = await res.json();
+      }
+      const val = f.extraer(data);
+      if (val > 0 && !isNaN(val)) {
+        tasa = val;
+        const ahora = Date.now();
+        fuenteTasa = "BCV Oficial (" + new Date(ahora).toLocaleDateString("es-VE") + ")";
+        localStorage.setItem("bcv_tasa", String(tasa));
+        localStorage.setItem("bcv_fuente", fuenteTasa);
+        localStorage.setItem("bcv_last_sync", String(ahora));
+        render();
+        if (notificar) alert("✅ Tasa BCV actualizada: Bs. " + tasa.toFixed(2));
+        return;
       }
     } catch (e) {}
   }
