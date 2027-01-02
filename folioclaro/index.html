@@ -188,9 +188,12 @@ if ("serviceWorker" in navigator) {
 window.compartirApp = function() {
   const titulo = "FolioClaro";
   const urlApp = "https://" + "jesusotamendy-droid." + "github.io/apps-demo/folioclaro/";
-  const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, auditable y con 7 dias de prueba gratis).
-👉 Pruebala aqui: " + urlApp + "
-🔑 Activar licencia: +58 414-8484882";
+  const nl = String.fromCharCode(10);
+  const texto = [
+    "🚀 Te recomiendo *" + titulo + "* (100% Offline, auditable y con 7 dias de prueba gratis).",
+    "👉 Pruebala aqui: " + urlApp,
+    "🔑 Activar licencia: +58 414-8484882"
+  ].join(nl);
   if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
     window.AndroidApp.compartirApp(titulo, texto);
   } else {
