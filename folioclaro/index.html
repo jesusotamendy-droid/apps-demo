@@ -190,11 +190,8 @@ window.compartirApp = function() {
     + "👉 Abrela y pruebala aqui: " + urlApp + "
 "
     + "🔑 Para activar tu licencia escribe al +58 414-8484882";
-  if (typeof window.abrirWhatsAppNativo === "function") {
-    window.abrirWhatsAppNativo("", texto);
-  } else {
-    window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
-  }
+  const enc = encodeURIComponent(texto);
+  window.location.href = "whatsapp://send?text=" + enc;
 };
 </script>
 
