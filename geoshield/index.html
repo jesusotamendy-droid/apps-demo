@@ -53,6 +53,7 @@ window.verSaludGlobal = function() {
 • Motor Offline: Operativo
 
 ¿Deseas guardar y CERRAR la aplicación?`)) {
+    if (window.AndroidApp && typeof window.AndroidApp.cerrar === "function") { window.AndroidApp.cerrar(); return; }
     try { window.close(); } catch(e) {}
     window.location.href = "https://jesusotamendy-droid.github.io/apps-demo/";
   }

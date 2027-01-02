@@ -172,8 +172,9 @@ window.verSaludGS = () => {
 };
 
 window.salirGS = () => {
+  if (window.AndroidApp && typeof window.AndroidApp.cerrar === "function") { window.AndroidApp.cerrar(); return; }
   try { window.close(); } catch(e) {}
-  window.location.href = "https://github.io";
+  window.location.href = "https://jesusotamendy-droid.github.io/apps-demo/";
 };
 
 function actualizarMapa(lat, lng, label) {
