@@ -137,6 +137,12 @@ window.addEventListener("DOMContentLoaded", () => {
           <input id="cCuit" inputmode="numeric" placeholder="30712345671">
         </div>
       </div>
+      <div class="row">
+        <div style="flex:1">
+          <label>Tu WhatsApp (quien solicita)</label>
+          <input id="cTelCliente" inputmode="tel" placeholder="+54 9 11 1234-5678">
+        </div>
+      </div>
       <p style="font-size:0.78rem;color:#94a3b8;margin:0 0 10px;line-height:1.4">
         1) Toca Solicitar por WhatsApp con CUIT y UF. 2) Recibes tu clave EXP-V1|... 3) Pégala abajo y toca Activar (7 días de prueba gratuita).
       </p>
@@ -178,20 +184,23 @@ window.addEventListener("DOMContentLoaded", () => {
 <script>
 window.compartirApp = function() {
   const titulo = "FolioClaro";
-  const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, rapido y con 5 dias de prueba gratis).
-👉 Abre y pruebala gratis aqui: https://jesusotamendy-droid.github.io/apps-demo/folioclaro/
-🔑 Cuando quieras activar tu licencia escribeme: https://" + "wa.me/584148484882?text=" + encodeURIComponent("Hola! Estoy probando *" + titulo + "* y quiero activar mi licencia.");
+  const devId = localStorage.getItem("folioclaro_dev_id") || ("FC-" + Math.random().toString(36).slice(2, 8).toUpperCase());
+  localStorage.setItem("folioclaro_dev_id", devId);
+  const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, auditable y con 7 dias de prueba gratis).
+"
+    + "👉 Descargala o pruebala aqui: https://github.io"
+    + "🔑 Para activar tu licencia escribe al +58 414-8484882 con tu codigo: " + devId;
   if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
     window.AndroidApp.compartirApp(titulo, texto);
     return;
   }
   if (navigator.share) {
-    navigator.share({ title: titulo, text: texto, url: "https://jesusotamendy-droid.github.io/apps-demo/folioclaro/" }).catch(() => {
+    navigator.share({ title: titulo, text: texto }).catch(() => {
       window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
     });
-    return;
+  } else {
+    window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
   }
-  window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
 };
 </script>
 

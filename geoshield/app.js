@@ -179,9 +179,12 @@ window.salirGS = () => {
 
 function actualizarMapa(lat, lng, label) {
   const bar = document.getElementById("telemetry-bar");
-  if (bar) bar.textContent = `LAT: ${lat.toFixed(6)} | LNG: ${lng.toFixed(6)} | ${label}`;
+  const gUrl = `geo:${lat},${lng}?q=${lat},${lng}(${encodeURIComponent(label)})`;
+  if (bar) bar.innerHTML = `LAT: ${lat.toFixed(6)} | LNG: ${lng.toFixed(6)} · <a href="${gUrl}" style="color:#38bdf8;font-weight:bold;text-decoration:underline">🗺️ Abrir Mapa Externo</a>`;
   if (typeof L !== "undefined" && map) {
-    map.setView([lat, lng], 15);
+    map.invalidateSize();
+    map.setView([lat, lng], 16);
+    L.circle([lat, lng], { radius: 45, color: "#06b6d4", fillOpacity: 0.25 }).addTo(map);
     if (marker) marker.setLatLng([lat, lng]).bindPopup(label).openPopup();
     else marker = L.marker([lat, lng]).addTo(map).bindPopup(label).openPopup();
   }
@@ -227,8 +230,28 @@ window.addEventListener("DOMContentLoaded", () => {
     if (badge) badge.textContent = actG ? "✅ Licencia Activa" : (restG > 0 ? `Prueba: ${restG} dia(s)` : "🔒 Prueba Vencida");
   }
   if (typeof L !== "undefined" && document.getElementById("map")) {
-    map = L.map("map").setView([10.667, -63.25], 13);
+    map = L.map("map").setView([10.667, -63.25], 14);
+    const OfflineGrid = L.GridLayer.extend({
+      createTile: function(coords) {
+        const t = document.createElement("canvas");
+        const s = this.getTileSize();
+        t.width = s.x; t.height = s.y;
+        const ctx = t.getContext("2d");
+        ctx.fillStyle = "#0b132b"; ctx.fillRect(0, 0, s.x, s.y);
+        ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+        for (let i = 0; i < s.x; i += 32) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, s.y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(s.x, i); ctx.stroke();
+        }
+        ctx.strokeStyle = "#06b6d4"; ctx.strokeRect(0, 0, s.x, s.y);
+        ctx.fillStyle = "#64748b"; ctx.font = "10px monospace";
+        ctx.fillText(`Z${coords.z} X:${coords.x} Y:${coords.y}`, 8, 16);
+        return t;
+      }
+    });
+    new OfflineGrid().addTo(map);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "OSM" }).addTo(map);
+    setTimeout(() => map.invalidateSize(), 300);
   }
   const tabs = [["tab-user", "view-user"], ["tab-admin", "view-admin"], ["tab-lic", "view-lic"]];
   tabs.forEach(([tId, vId]) => {

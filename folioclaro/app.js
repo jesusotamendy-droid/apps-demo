@@ -210,14 +210,32 @@ window.guardarPago = async function() {
 };
 
 window.pedirPorWspp = async function() {
-  const cfg = {};
-  const wa = cfg.whatsappSoporte || WA_SOPORTE;
+  const wa = WA_SOPORTE;
   const cuit = (document.getElementById("cCuit").value || "").replace(/\D/g, "");
-  const uf = document.getElementById("cUf").value || "20";
+  const uf = document.getElementById("cUf").value || "18";
   const jur = document.getElementById("cJur").value;
-  const msg = "Hola, solicito licencia FolioClaro. CUIT: " + (cuit || "pendiente") + " | UF: " + uf + " | Jurisdiccion: " + jur;
-  const host = "https://" + "api." + "whatsapp" + ".com/send?phone=";
-  window.abrirWhatsAppNativo(wa, msg);
+  const telCliente = (document.getElementById("cTelCliente")?.value || "").trim();
+  if (!telCliente) {
+    alert("Ingresa tu numero de WhatsApp para recibir la clave de activacion.");
+    document.getElementById("cTelCliente")?.focus();
+    return;
+  }
+  let devId = localStorage.getItem("folioclaro_dev_id");
+  if (!devId) {
+    devId = "FC-" + Date.now().toString(36).slice(-4).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
+    localStorage.setItem("folioclaro_dev_id", devId);
+  }
+  const msg = "🔑 *SOLICITUD LICENCIA FOLIOCLARO*\n"
+    + "• Soporte: +58 414-8484882\n"
+    + "• WhatsApp Solicitante: " + telCliente + "\n"
+    + "• Codigo Solicitud: " + devId + "\n"
+    + "• CUIT Consorcio: " + (cuit || "pendiente") + "\n"
+    + "• UF: " + uf + " | Jurisdiccion: " + jur;
+  if (typeof window.abrirWhatsAppNativo === "function") {
+    window.abrirWhatsAppNativo(wa, msg);
+  } else {
+    window.location.href = "https://" + "wa.me/" + wa + "?text=" + encodeURIComponent(msg);
+  }
 };
 
 window.pegarLic = async function() {
