@@ -184,20 +184,14 @@ window.addEventListener("DOMContentLoaded", () => {
 <script>
 window.compartirApp = function() {
   const titulo = "FolioClaro";
-  const devId = localStorage.getItem("folioclaro_dev_id") || ("FC-" + Math.random().toString(36).slice(2, 8).toUpperCase());
-  localStorage.setItem("folioclaro_dev_id", devId);
+  const urlApp = "https://" + "jesusotamendy-droid." + "github.io/apps-demo/folioclaro/";
   const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, auditable y con 7 dias de prueba gratis).
 "
-    + "👉 Descargala o pruebala aqui: https://github.io"
-    + "🔑 Para activar tu licencia escribe al +58 414-8484882 con tu codigo: " + devId;
-  if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
-    window.AndroidApp.compartirApp(titulo, texto);
-    return;
-  }
-  if (navigator.share) {
-    navigator.share({ title: titulo, text: texto }).catch(() => {
-      window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
-    });
+    + "👉 Abrela y pruebala aqui: " + urlApp + "
+"
+    + "🔑 Para activar tu licencia escribe al +58 414-8484882";
+  if (typeof window.abrirWhatsAppNativo === "function") {
+    window.abrirWhatsAppNativo("", texto);
   } else {
     window.location.href = "https://" + "wa.me/?text=" + encodeURIComponent(texto);
   }
