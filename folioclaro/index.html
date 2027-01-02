@@ -182,16 +182,20 @@ window.addEventListener("DOMContentLoaded", () => {
   <script type="module" src="./app.js?v=840325"></script>
 
 <script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()));
+}
 window.compartirApp = function() {
   const titulo = "FolioClaro";
   const urlApp = "https://" + "jesusotamendy-droid." + "github.io/apps-demo/folioclaro/";
   const texto = "🚀 Te recomiendo *" + titulo + "* (100% Offline, auditable y con 7 dias de prueba gratis).
-"
-    + "👉 Abrela y pruebala aqui: " + urlApp + "
-"
-    + "🔑 Para activar tu licencia escribe al +58 414-8484882";
-  const enc = encodeURIComponent(texto);
-  window.location.href = "whatsapp://send?text=" + enc;
+👉 Pruebala aqui: " + urlApp + "
+🔑 Activar licencia: +58 414-8484882";
+  if (window.AndroidApp && typeof window.AndroidApp.compartirApp === "function") {
+    window.AndroidApp.compartirApp(titulo, texto);
+  } else {
+    window.location.href = "https://" + "api.whatsapp." + "com/send?text=" + encodeURIComponent(texto);
+  }
 };
 </script>
 
